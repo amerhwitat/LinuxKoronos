@@ -13,7 +13,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now chimera-node-fabric.service
 ```
 
-Create the chimera system account and PKI files before enabling the service. Never use the placeholder certificate fingerprint. Keep port 9443 restricted to approved local/VPN/Internet peers.
+Create the chimera system account and PKI files before enabling the service. Never use the placeholder certificate fingerprint. Set CHIMERA_NODE_FABRIC_ORIGIN to the exact desktop origin (no wildcard CORS), and ensure the local TLS certificate includes 127.0.0.1 in its subject alternative names. Keep port 9443 restricted to approved local/VPN/Internet peers.
 
 Node state and accepted model-information JSON are stored under /var/lib/chimera. Only research records, model metadata, embedding metadata, telemetry summaries and evaluation summaries are accepted. Executable code, drivers, scripts, credentials and raw model weights are rejected.
 
