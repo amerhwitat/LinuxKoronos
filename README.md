@@ -67,6 +67,10 @@ The upstream PR remains open and unmerged; this note records the integration bou
 
 A successful Linux-hosted build validates only this Linux process runtime. It is not evidence that the separate ChimeraIIOS ISO or a phone-flashable image has passed its own runtime acceptance gates.
 
+## Trusted node fabric (host-side)
+
+The optional mutual-TLS node-fabric service is packaged under `share/chimera/` and documented in [NODE_FABRIC_HOST_ADAPTER.md](docs/NODE_FABRIC_HOST_ADAPTER.md). It supports explicit peer approval, independent model-information consent, topology maps and JSON knowledge exchange. This uses Linux networking and is not a native Koronos NIC driver or network stack.
+
 ## Cross-platform command and userspace mapping
 
 See [COMMAND_AND_USERSPACE_MAPPING.md](docs/COMMAND_AND_USERSPACE_MAPPING.md) for the Linux/POSIX, BSD, macOS, Windows CMD and PowerShell command reference, the Linux-userspace-to-Koronos layer map, evidence gates, and the hosted-runtime boundary.
