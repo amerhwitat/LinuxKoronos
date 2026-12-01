@@ -9,10 +9,16 @@ BIN="$BUILD_DIR/koronos-host"
 OUT="$ROOT/dist"
 STAGE="$OUT/LinuxKoronos-$VERSION-linux-$ARCH"
 rm -rf "$STAGE"
-install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos"
+install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos" "$STAGE/share/chimera/p2p/python" "$STAGE/share/chimera/p2p/schema" "$STAGE/share/chimera/docs" "$STAGE/share/chimera/data/network" "$STAGE/share/chimera/data/neural"
 install -m 0755 "$BIN" "$STAGE/bin/koronos-host"
 install -m 0644 "$ROOT/README.md" "$STAGE/share/doc/LinuxKoronos/README.md"
 install -m 0644 "$ROOT/LICENSE" "$STAGE/share/doc/LinuxKoronos/LICENSE"
+install -m 0644 "$ROOT/p2p/python/node_fabric_service.py" "$STAGE/share/chimera/p2p/python/node_fabric_service.py"
+install -m 0644 "$ROOT/p2p/python/__init__.py" "$STAGE/share/chimera/p2p/python/__init__.py"
+install -m 0644 "$ROOT/p2p/schema/chimera-node-fabric-state.schema.json" "$STAGE/share/chimera/p2p/schema/chimera-node-fabric-state.schema.json"
+install -m 0644 "$ROOT/data/network/node_fabric_state.json" "$STAGE/share/chimera/data/network/node_fabric_state.json"
+install -m 0644 "$ROOT/data/neural/federated_knowledge.json" "$STAGE/share/chimera/data/neural/federated_knowledge.json"
+install -m 0644 "$ROOT/docs/CHIMERA_NODE_FABRIC_OPERATIONS.md" "$STAGE/share/chimera/docs/CHIMERA_NODE_FABRIC_OPERATIONS.md"
 cat > "$STAGE/README-INSTALL.txt" <<'EOF'
 LinuxKoronos hosted runtime
 ---------------------------
@@ -22,6 +28,8 @@ Run: ./bin/koronos-host info
 
 This is an unprivileged Linux-hosted process adapter. Linux remains the kernel.
 It does not boot bare-metal Koronos or install/flash a mobile operating system.
+The optional Chimera trusted-node service is staged under share/chimera; configure
+mutual TLS and an explicit peer allowlist before starting it.
 EOF
 tar -C "$OUT" -czf "$STAGE.tar.gz" "$(basename "$STAGE")"
 sha256sum "$STAGE.tar.gz" > "$STAGE.tar.gz.sha256"
