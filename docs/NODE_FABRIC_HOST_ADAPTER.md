@@ -7,8 +7,11 @@ The shared p2p/python/node_fabric_service.py implementation is included in the L
 After extracting the package to /usr/local, configure /etc/chimera/node-fabric.env from packaging/systemd/node-fabric.env.example, install the service unit and enable it:
 
 ```bash
-sudo install -o root -g chimera -m 0640 packaging/systemd/node-fabric.env.example /etc/chimera/node-fabric.env
-sudo install -m 0644 packaging/systemd/chimera-node-fabric.service /etc/systemd/system/chimera-node-fabric.service
+sudo groupadd --system chimera || true
+sudo useradd --system --gid chimera --home-dir /var/lib/chimera --no-create-home --shell /usr/sbin/nologin chimera || true
+sudo install -d -o root -g chimera -m 0750 /etc/chimera
+sudo install -o root -g chimera -m 0640 /usr/local/share/chimera/packaging/systemd/node-fabric.env.example /etc/chimera/node-fabric.env
+sudo install -m 0644 /usr/local/share/chimera/packaging/systemd/chimera-node-fabric.service /etc/systemd/system/chimera-node-fabric.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now chimera-node-fabric.service
 ```
