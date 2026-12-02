@@ -11,7 +11,7 @@ Serve the repository root with any static HTTP server and open `/desktop/web-she
 - Koronos identity, launcher, desktop shortcuts and taskbar.
 - Movable application windows with minimize and close controls.
 - Launcher and taskbar window switching.
-- Drag shortcut affordance, window dragging and responsive narrow-screen layout.
+- Persistent drag-and-drop: launcher applications can be copied onto the desktop, and desktop shortcuts can be reordered. Window dragging and responsive narrow-screen layout are also supported.
 - Window opacity, shortcut zoom, interface direction and selectable CSS wallpaper gradients.
 - Clock gadget and keyboard zoom shortcuts (Ctrl + mouse wheel, Ctrl + plus/minus).
 - System Manager panels for telemetry, process management, environment variables and configuration status.
