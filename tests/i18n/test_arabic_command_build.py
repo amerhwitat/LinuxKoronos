@@ -78,3 +78,11 @@ def test_complete_command_map_builds_executable_arabic_launchers(tmp_path):
     assert 'system/commands/chimera-arabic.json' in (
         ROOT / "tools/package-linux.sh"
     ).read_text(encoding="utf-8")
+
+
+def test_free_arabic_font_catalog_records_redistributable_package_provenance():
+    data = json.loads((ROOT / "config/fonts/free-fonts.json").read_text(encoding="utf-8"))
+    assert all(item.get("package") for item in data["fonts"])
+    assert {"Noto Sans Arabic", "Noto Naskh Arabic", "Amiri", "Scheherazade New"} <= {
+        item["family"] for item in data["fonts"]
+    }
