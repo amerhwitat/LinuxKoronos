@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Generate UTF-8 Arabic command launcher scripts from the reviewed alias registry."""
+"""Generate UTF-8 Arabic command launchers from reviewed command registries."""
 from __future__ import annotations
-import argparse, json, os, re, shlex
+
+import argparse
+import json
+import re
+import shlex
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "config/i18n/arabic-command-aliases.json"
 COMMAND_MAP = ROOT / "system/commands/chimera-arabic.json"
 COMMAND_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.+-]*$")
-ALIAS_RE = re.compile(r"^[\\w.+-]+$", re.UNICODE)
+ALIAS_RE = re.compile(r"^[\w.+-]+$", re.UNICODE)
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -46,15 +51,16 @@ def main() -> int:
         lines = [
             "#!/bin/sh",
             "# Generated from reviewed Arabic command registries; do not edit.",
-            f"command -v {shlex.quote(command)} >/dev/null 2>&1 || {{ printf '%s\\\\n' {shlex.quote('الأمر غير مثبت: ' + command)} >&2; exit 127; }}",
+            f"command -v {shlex.quote(command)} >/dev/null 2>&1 || {{ printf '%s\\n' {shlex.quote('الأمر غير مثبت: ' + command)} >&2; exit 127; }}",
             f"exec {quoted} \"$@\"",
             "",
         ]
         target = out / name
-        target.write_text("\\n".join(lines), encoding="utf-8")
+        target.write_text("\n".join(lines), encoding="utf-8")
         target.chmod(0o755)
     print(f"generated {len(launchers)} Arabic command launchers in {out}")
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
