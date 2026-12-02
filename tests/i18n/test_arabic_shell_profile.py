@@ -12,8 +12,8 @@ def test_utf8_locale_profile_preserves_user_locale_and_sets_utf8_defaults():
 def test_arabic_command_aliases_are_opt_in_and_non_destructive_by_default():
     text = (ROOT / "rootfs/etc/profile.d/chimera-arabic-commands.sh").read_text(encoding="utf-8")
     assert 'CHIMERA_ARABIC_COMMANDS:-0' in text
-    assert 'command rm -i' in text
-    assert 'command cp -i' in text
+    assert "alias 'حذف=rm -i'" in text
+    assert "alias 'نسخ=cp -i'" in text
 
 def test_free_arabic_font_catalog_has_license_and_upstream_metadata():
     data = json.loads((ROOT / "config/fonts/free-fonts.json").read_text(encoding="utf-8"))
