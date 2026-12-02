@@ -1,5 +1,11 @@
 # Mobile Upgrade and Firmware Center
 
+## Preferred upgrade route
+
+If the manufacturer publishes a signed OTA for this exact device, prefer the device's built-in updater or OEM-supported OTA client. Android Virtual A/B can update an inactive slot and fall back to the previous working slot if the new slot fails to boot:
+- https://source.android.com/docs/core/ota
+- https://source.android.com/docs/core/ota/ab
+
 ## Preserve data before an upgrade
 
 1. Run `bash tools/mobile-flash/backup-user-data.sh SERIAL BACKUP_DIR`. It copies user-accessible shared storage and records device/build identity.
@@ -8,11 +14,28 @@
 4. Keep an independent copy of the backup. Do not proceed if it cannot be read and verified.
 5. After an OEM-authorized upgrade and successful boot, run `bash tools/mobile-flash/restore-user-data.sh BACKUP_DIR SERIAL`. The tool copies the VCF to Download; the user confirms the Contacts import.
 
-Android restricts private app-data access. Use app-specific export/backup or OEM migration. Authenticator secrets, passkeys, hardware-bound keys, DRM, work-profile data and apps that opt out of backup may not migrate. Keep the old phone until important apps and accounts are verified.
+Android restricts private app-data access. Use app-specific export/backup or OEM migration. Authenticator secrets, passkeys, hardware-bound keys, DRM, work-profile data and apps that opt out of backup may not migrate. Keep the old phone until important apps and accounts are verified. Android Auto Backup is app-controlled: https://developer.android.com/identity/data/autobackup
 
-## Authorized firmware only
+## Authorized firmware bundle
 
-Use OEM-signed firmware for the exact model, region, carrier, product codename, build and partition layout. The builder does not download or construct unknown firmware. The flash helper requires an explicit serial, exact Fastboot product match, verified image hashes, a verified backup manifest and typed confirmation. It will not bypass OEM authorization, bootloader locks, Verified Boot, FRP, anti-rollback or device-owner restrictions.
+Use OEM-signed firmware for the exact model, region, carrier, product codename, build and partition layout. The OEM must provide the detached signature and public key for the exact manifest. Add `trusted_oem_key_sha256` using a public-key fingerprint independently verified from the OEM's official release channel. Do not trust a key merely because it was bundled with an image.
+
+```sh
+bash tools/mobile-flash/build-mobile-image.sh MANIFEST MANIFEST.sig OEM_public.pem [OUT_DIR]
+```
+The builder verifies the detached SHA-256 signature, key fingerprint, image hashes, partition allowlist and safe filenames. The flash helper repeats signature, fingerprint, backup and image-hash checks before proceeding.
+
+Bootloader unlocks on supported devices require an explicit OEM-supported state transition and normally factory-reset user data. Locked devices enforce the verified chain of trust. The tool will not bypass OEM authorization, bootloader locks, Verified Boot, FRP, anti-rollback or device-owner restrictions:
+- https://source.android.com/docs/core/architecture/bootloader/locking_unlocking
+- https://source.android.com/docs/security/features/verifiedboot
+
+## Flash and restore
+
+```sh
+bash tools/mobile-flash/flash-mobile.sh BUNDLE_DIR DEVICE_SERIAL VERIFIED_BACKUP_DIR
+bash tools/mobile-flash/restore-user-data.sh BACKUP_DIR DEVICE_SERIAL
+```
+The flash helper requires a supported Fastboot mode, exact product match and typed confirmation. Restore contacts VCF from Download on the phone; use app-specific or OEM migration for private app data.
 
 ## Build GUI package
 
