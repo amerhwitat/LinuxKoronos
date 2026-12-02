@@ -15,6 +15,7 @@ install -m 0644 "$ROOT/rootfs/etc/profile.d/chimera-utf8-profile.sh" "$STAGE/sha
 install -m 0644 "$ROOT/rootfs/etc/profile.d/chimera-arabic-commands.sh" "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-arabic-commands.sh"
 install -m 0644 "$ROOT/config/fonts/free-fonts.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/fonts/free-fonts.json"
 install -m 0644 "$ROOT/config/i18n/arabic-command-aliases.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n/arabic-command-aliases.json"
+install -m 0644 "$ROOT/system/commands/chimera-arabic.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n/chimera-arabic.json"
 python3 "$ROOT/tools/i18n/build_arabic_commands.py" --destdir "$STAGE/share/chimera/rootfs"
 test -x "$STAGE/share/chimera/rootfs/usr/bin/عرض" && test -x "$STAGE/share/chimera/rootfs/usr/bin/حذف"
 bash -n "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-utf8-profile.sh" "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-arabic-commands.sh"
