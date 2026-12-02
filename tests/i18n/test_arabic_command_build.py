@@ -74,7 +74,7 @@ def test_complete_command_map_builds_executable_arabic_launchers(tmp_path):
         launcher = tmp_path / "usr/bin" / alias
         assert launcher.is_file(), alias
         assert os.access(launcher, os.X_OK), alias
-        assert launcher.read_bytes().decode("utf-8").startswith("#!/bin/sh\\n")
+        assert launcher.read_bytes().decode("utf-8").startswith("#!/bin/sh\n")
     assert 'system/commands/chimera-arabic.json' in (
         ROOT / "tools/package-linux.sh"
     ).read_text(encoding="utf-8")
