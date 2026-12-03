@@ -8,6 +8,7 @@ on:
       - "include/**"
       - "CMakeLists.txt"
       - "tests/**"
+      - "drivers/driver_rollback.py"
       - "services/server-stack/**"
       - "rootfs/usr/lib/chimera/server-stack/**"
       - "rootfs/usr/bin/chimera-server-stack"
@@ -90,6 +91,7 @@ jobs:
       - name: Build and test the Linux-hosted Koronos runtime
         run: |
           python3 -m unittest discover -s tests/server-stack -p 'test_*.py' -v
+          python3 -m unittest discover -s tests/driver_rollback -p 'test_*.py' -v
           python3 -m json.tool rootfs/usr/lib/chimera/server-stack/server-profiles.json >/dev/null
           bash -n rootfs/usr/lib/chimera/server-stack/chimera-server-stack
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
