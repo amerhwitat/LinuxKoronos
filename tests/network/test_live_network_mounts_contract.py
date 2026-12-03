@@ -24,6 +24,13 @@ def test_network_manager_supports_dhcp_and_static_ipv4_ipv6():
     assert "nmcli connection modify" in source
     assert "GENERAL.CONNECTION" in source and "GENERAL.TYPE" in source
     assert "Wi-Fi has no active connection profile" in source
+    dhcp4 = source.split("dhcp4(){", 1)[1].split("dhcp6(){", 1)[0]
+    dhcp6 = source.split("dhcp6(){", 1)[1].split("static(){", 1)[0]
+    static = source.split("static(){", 1)[1].split('case "${1:-help}"', 1)[0]
+    assert "ipv4.method auto" in dhcp4 and "ipv6.method auto" not in dhcp4
+    assert "ipv6.method auto" in dhcp6 and "ipv4.method disabled" not in dhcp6
+    assert "ipv6.method auto" not in static and "ipv4.method auto" not in static
+    assert 'ipv4.method auto ipv6.method auto' in source
     assert "connection.autoconnect yes" in source
     assert "chimera-udhcpc-script.sh" in source
 
