@@ -4,11 +4,14 @@ on:
     paths:
       - 'tools/storage/chimera-live-mounts.sh'
       - 'tools/network/chimera-netctl.sh'
+      - 'tools/network/signaling-server.mjs'
+      - 'services/network/**'
       - 'tools/package-linux.sh'
       - 'packaging/systemd/chimera-live-mounts.service'
       - 'desktop/web-shell/voiceconnect-p2p.js'
       - 'desktop/web-shell/shell.js'
       - 'tests/network/test_live_network_mounts_contract.py'
+      - 'tests/network/test_voiceconnect_signaling_contract.py'
       - 'tests/desktop/test_voiceconnect_p2p_runtime.py'
       - '.github/workflows/hosted-runtime-live-iso.yml'
       - '.github/workflows/live-network-storage-contract.yml'
@@ -41,9 +44,10 @@ jobs:
         run: |
           sh -n tools/storage/chimera-live-mounts.sh
           sh -n tools/network/chimera-netctl.sh
+          node --check tools/network/signaling-server.mjs
           bash -n tools/package-linux.sh
       - name: Contract tests
-        run: python -m pytest -q tests/network/test_live_network_mounts_contract.py tests/desktop/test_voiceconnect_p2p_runtime.py
+        run: python -m pytest -q tests/network/test_live_network_mounts_contract.py tests/network/test_voiceconnect_signaling_contract.py tests/desktop/test_voiceconnect_p2p_runtime.py
       - name: Browser syntax
         run: |
           node --check desktop/web-shell/voiceconnect-p2p.js
