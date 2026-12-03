@@ -49,6 +49,7 @@ def test_hosted_package_and_live_iso_ship_network_and_mount_helpers():
     assert "chimera-network-manager.desktop" in workflow
     packages = (ROOT / "config/package-lists/linuxkoronos-network.list.chroot").read_text(encoding="utf-8")
     assert "network-manager" in packages and "network-manager-gnome" in packages
+    assert "node-ws" in packages, "VoiceConnect signaling server needs the packaged ws runtime"
     desktop = (ROOT / "desktop/applications/chimera-network-manager.desktop").read_text(encoding="utf-8")
     assert "nm-connection-editor" in desktop
 
