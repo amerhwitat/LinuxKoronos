@@ -6,7 +6,7 @@
     "enabled": false,
     "exposed_ports": [],
     "firewall_changes": false,
-    "automatic_start": false
+    "automatic_start": "package-manager-postinstall-policy"
   },
   "profiles": {
     "web": {
@@ -76,7 +76,7 @@
     }
   },
   "operations": {
-    "install": "explicit administrator command",
+    "install": "explicit administrator command; distro package scripts may start services according to host policy",
     "enable": "explicit administrator command",
     "firewall": "never modified automatically",
     "koronos": "Linux packages are references, not native Koronos binaries"
