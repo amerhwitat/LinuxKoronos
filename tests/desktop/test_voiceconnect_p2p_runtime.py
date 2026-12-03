@@ -8,7 +8,7 @@ def test_voiceconnect_p2p_module_has_real_webrtc_audio_video_and_signaling():
     for token in ("RTCPeerConnection", "createOffer", "createAnswer", "setRemoteDescription",
                   "setLocalDescription", "createDataChannel", "getUserMedia", "video: videoEnabled",
                   "remoteVideo.srcObject", "window.CHIMERA_VOICECONNECT_ICE_SERVERS",
-                  "configuredIceServers()", "new WebSocket", "WSS for remote signaling",
+                  "configuredIceServers()", "Apply STUN/TURN settings", "window.CHIMERA_VOICECONNECT_ICE_SERVERS = valid", "new WebSocket", "WSS for remote signaling",
                   'type: "join"', 'type: "offer"', 'type: "answer"'):
         assert token in source
     assert "const peer = await ensurePeer(false);" in source
