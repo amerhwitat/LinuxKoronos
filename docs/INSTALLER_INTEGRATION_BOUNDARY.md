@@ -36,3 +36,13 @@ the upstream installer workflow is present in this hosted adapter. The
 freestanding installer, network device drivers, partition writers, filesystem
 creation, encryption, boot-entry installation, rollback and real installation
 acceptance remain separate native implementation gates.
+
+## Console-input handoff note
+
+The upstream freestanding Koronos console is being hardened to configure the
+8042 PS/2 controller's IRQ1 enable bit and keyboard scanning command explicitly,
+then report PS/2/COM1 input availability at the native PID 1 handoff. Those
+changes live in ChimeraIIOS and its OctavianOS vendored source tree. This
+repository's current hosted-runtime image uses its Linux host console/input
+stack; it does not yet contain or boot the freestanding Koronos kernel, so the
+upstream IRQ implementation is not represented as a LinuxKoronos hardware fix.
