@@ -65,7 +65,7 @@ def test_desktop_and_installer_expose_live_arabic_english_switch():
     else:
         js = (ROOT / "desktop/web-shell/i18n.js").read_text(encoding="utf-8")
         html = (ROOT / "desktop/web-shell/index.html").read_text(encoding="utf-8")
-        assert "id='ui-language'" in js
+        assert "select.id='ui-language'" in js
         assert "localStorage.setItem('koronos.uiLanguage'" in js
         assert "Alt+Shift+L" in js
         assert 'src="i18n.js"' in html
