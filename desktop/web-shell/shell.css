@@ -656,3 +656,18 @@ html[dir="rtl"] .icon, html[dir="rtl"] .sm-app { text-align:center; }
 .voiceconnect-p2p-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .voiceconnect-p2p-status { padding:8px 10px; border-radius:8px; background:var(--glass); }
 .voiceconnect-chat-log { max-height:180px; overflow:auto; padding:8px; border:1px solid var(--stroke); border-radius:8px; }
+
+/* Koronos multi-profile preview compatibility and responsive controls. */
+:root { --launcher-icon-size: 18px; }
+html[data-profile="chimera"] { --accent: #5ccaff; }
+html[data-profile="octavian"] { --accent: #3b9cff; }
+html[data-profile="aurora"] { --accent: #35e6c1; }
+html[data-profile="koronos"] { --accent: #61c9ff; }
+html[data-profile="nova"] { --accent: #8cb8ff; }
+html[data-profile="mobile"] { --accent: #53c6ed; }
+#windows { overflow: auto; overflow-x: auto; overflow-y: auto; }
+.window { overflow: auto; overflow-x: auto; overflow-y: auto; }
+.shortcut span { font-size: var(--icon-size, 56px); }
+.window header .window-shortcut { cursor: grab; user-select: none; }
+.window header .window-shortcut:active { cursor: grabbing; }
+#launcher .appgrid button { font-size: var(--launcher-icon-size, 18px); }
