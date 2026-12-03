@@ -29,6 +29,7 @@ on:
       - "tools/package-linux.sh"
       - "packaging/systemd/chimera-live-mounts.service"
       - "tools/network/chimera-netctl.sh"
+      - "tools/network/chimera-udhcpc-script.sh"
       - "tools/network/signaling-server.mjs"
       - "tools/network/package.json"
       - "services/network/**"
@@ -149,6 +150,8 @@ jobs:
           mkdir -p config/includes.chroot/usr/share/chimera/desktop-preview
           cp -a desktop/web-shell/. config/includes.chroot/usr/share/chimera/desktop-preview/
           install -D -m 0755 tools/network/chimera-netctl.sh config/includes.chroot/usr/local/bin/chimera-netctl
+          install -D -m 0755 tools/network/chimera-udhcpc-script.sh config/includes.chroot/bin/chimera-udhcpc-script.sh
+          sh -n config/includes.chroot/bin/chimera-udhcpc-script.sh
           install -D -m 0644 tools/network/signaling-server.mjs config/includes.chroot/usr/lib/chimera/signaling/signaling-server.mjs
           install -D -m 0644 tools/network/package.json config/includes.chroot/usr/lib/chimera/signaling/package.json
           npm install --prefix config/includes.chroot/usr/lib/chimera/signaling --omit=dev --no-audit --no-fund
