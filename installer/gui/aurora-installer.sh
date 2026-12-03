@@ -225,8 +225,13 @@ configure_storage_operations() {
   [[ -f "$ROOT/tools/installer/storage_operations.py" ]] || { echo "[Storage] Guarded storage adapter is not staged; plan-only mode."; return 0; }
   command -v zenity >/dev/null 2>&1 || { echo "[Storage] GUI storage editor requires Zenity; plan-only mode."; return 0; }
   while true; do
-  action="$(zenity --list --title="Storage layout" --text="Choose a reviewed operation. Writes require an exact confirmation." --column="Operation" "Review only" "Create partition" "Delete partition" "Format partition" "Create LVM volume" "Finish storage setup" --width=680 --height=400)" || return 0
+  action="$(zenity --list --title="Storage layout" --text="Choose a reviewed operation. Writes require an exact confirmation." --column="Operation" "Review only" "Disk health recommendations" "Create partition" "Delete partition" "Format partition" "Create LVM volume" "Finish storage setup" --width=680 --height=400)" || return 0
   [[ "$action" != "Finish storage setup" ]] || return 0
+  if [[ "$action" == "Disk health recommendations" ]]; then
+    python3 "$ROOT/tools/installer/storage_operations.py" recommend >"$PLAN_DIR/disk-health-recommendations.json" || { zenity --error --text="Unable to read disk health information."; return 1; }
+    zenity --text-info --title="Disk health recommendations — read-only" --filename="$PLAN_DIR/disk-health-recommendations.json" --width=900 --height=560
+    continue
+  fi
   if [[ "$action" == "Review only" ]]; then
     lsblk -o NAME,PATH,TYPE,SIZE,FSTYPE,MOUNTPOINTS >"$PLAN_DIR/storage-inventory.txt"
     zenity --text-info --title="Current storage inventory" --filename="$PLAN_DIR/storage-inventory.txt" --width=900 --height=560
