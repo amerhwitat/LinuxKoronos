@@ -84,12 +84,24 @@ def test_apply_refuses_disk_without_stable_identity_before_any_write():
     else:
         raise AssertionError("destructive operation accepted without stable disk identity")
 
+
+def test_hosted_package_and_live_iso_stage_fonts_locales_and_voiceconnect_p2p():
+    package = (ROOT / "tools/package-linux.sh").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github/workflows/hosted-runtime-live-iso.yml").read_text(encoding="utf-8")
+    assert 'cp -a "$ROOT/desktop/web-shell/." "$STAGE/share/chimera/desktop-preview/"' in package
+    assert "fonts-noto-core" in workflow
+    assert "fonts-hosny-amiri" in workflow
+    assert "font-catalog.json" in workflow
+    assert "locales/ar.json" in workflow
+    assert "desktop-preview/voiceconnect-p2p.js" in workflow
+
 if __name__ == "__main__":
     tests = [test_storage_operations_default_to_dry_run_and_require_explicit_confirmation,
              test_storage_adapter_refuses_mounted_disk,
              test_storage_adapter_rejects_unknown_filesystem_and_untrusted_boundary,
              test_lvm_plan_includes_explicit_logical_volume_filesystem,
              test_desktop_and_installer_expose_live_arabic_english_switch,
-             test_apply_refuses_disk_without_stable_identity_before_any_write]
+             test_apply_refuses_disk_without_stable_identity_before_any_write,
+             test_hosted_package_and_live_iso_stage_fonts_locales_and_voiceconnect_p2p]
     for test in tests: test()
     print(f"PASS: {len(tests)} storage/i18n tests")
