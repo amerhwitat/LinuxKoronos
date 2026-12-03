@@ -22,6 +22,8 @@ def test_network_manager_supports_dhcp_and_static_ipv4_ipv6():
     assert "udhcpc" in source
     assert "dhclient -6" in source
     assert "nmcli connection modify" in source
+    assert "GENERAL.CONNECTION" in source and "GENERAL.TYPE" in source
+    assert "Wi-Fi has no active connection profile" in source
     assert "connection.autoconnect yes" in source
     assert "chimera-udhcpc-script.sh" in source
 
