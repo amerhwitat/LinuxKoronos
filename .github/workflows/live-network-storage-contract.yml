@@ -4,6 +4,7 @@ on:
     paths:
       - 'tools/storage/chimera-live-mounts.sh'
       - 'tools/network/chimera-netctl.sh'
+      - 'tools/network/chimera-udhcpc-script.sh'
       - 'tools/network/signaling-server.mjs'
       - 'services/network/**'
       - 'tools/package-linux.sh'
@@ -44,6 +45,7 @@ jobs:
         run: |
           sh -n tools/storage/chimera-live-mounts.sh
           sh -n tools/network/chimera-netctl.sh
+          sh -n tools/network/chimera-udhcpc-script.sh
           node --check tools/network/signaling-server.mjs
           bash -n tools/package-linux.sh
       - name: Contract tests
