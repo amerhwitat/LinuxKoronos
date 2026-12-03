@@ -39,6 +39,11 @@ def test_hosted_package_and_live_iso_ship_network_and_mount_helpers():
     assert "unsquashfs -cat" in workflow
     assert "chimera-live-mounts.service" in workflow
     assert "multi-user.target.wants" in workflow
+    assert "chimera-network-manager.desktop" in workflow
+    packages = (ROOT / "config/package-lists/linuxkoronos-network.list.chroot").read_text(encoding="utf-8")
+    assert "network-manager" in packages and "network-manager-gnome" in packages
+    desktop = (ROOT / "desktop/applications/chimera-network-manager.desktop").read_text(encoding="utf-8")
+    assert "nm-connection-editor" in desktop
     assert "usr/lib/chimera/signaling/signaling-server.mjs" in workflow
     assert "chimera-signaling.service" in workflow
     assert "chimera-udhcpc-script.sh" in workflow
