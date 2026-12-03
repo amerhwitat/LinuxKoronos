@@ -9,7 +9,7 @@ BIN="$BUILD_DIR/koronos-host"
 OUT="$ROOT/dist"
 STAGE="$OUT/LinuxKoronos-$VERSION-linux-$ARCH"
 rm -rf "$STAGE"
-install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos" "$STAGE/share/chimera/p2p/python" "$STAGE/share/chimera/p2p/schema" "$STAGE/share/chimera/docs" "$STAGE/share/chimera/data/network" "$STAGE/share/chimera/data/neural" "$STAGE/share/chimera/packaging/systemd" "$STAGE/share/chimera/rootfs/etc/profile.d"
+install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos" "$STAGE/share/chimera/p2p/python" "$STAGE/share/chimera/p2p/schema" "$STAGE/share/chimera/docs" "$STAGE/share/chimera/data/network" "$STAGE/share/chimera/data/neural" "$STAGE/share/chimera/packaging/systemd" "$STAGE/share/chimera/signaling" "$STAGE/share/chimera/rootfs/etc/profile.d"
 install -d "$STAGE/share/chimera/rootfs/usr/bin" "$STAGE/share/chimera/rootfs/usr/local/bin" "$STAGE/share/chimera/rootfs/usr/share/chimera/fonts" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n" "$STAGE/share/chimera/rootfs/usr/share/chimera/locales" "$STAGE/share/chimera/desktop-preview"
 install -m 0644 "$ROOT/rootfs/etc/profile.d/chimera-utf8-profile.sh" "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-utf8-profile.sh"
 install -m 0644 "$ROOT/rootfs/etc/profile.d/chimera-arabic-commands.sh" "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-arabic-commands.sh"
@@ -44,6 +44,10 @@ install -m 0644 "$ROOT/docs/CHIMERA_NODE_FABRIC_OPERATIONS.md" "$STAGE/share/chi
 install -m 0644 "$ROOT/docs/NODE_FABRIC_HOST_ADAPTER.md" "$STAGE/share/chimera/docs/NODE_FABRIC_HOST_ADAPTER.md"
 install -m 0644 "$ROOT/packaging/systemd/chimera-node-fabric.service" "$STAGE/share/chimera/packaging/systemd/chimera-node-fabric.service"
 install -m 0644 "$ROOT/packaging/systemd/chimera-live-mounts.service" "$STAGE/share/chimera/packaging/systemd/chimera-live-mounts.service"
+install -m 0644 "$ROOT/tools/network/signaling-server.mjs" "$STAGE/share/chimera/signaling/signaling-server.mjs"
+install -m 0644 "$ROOT/tools/network/package.json" "$STAGE/share/chimera/signaling/package.json"
+install -m 0644 "$ROOT/services/network/chimera-signaling.service" "$STAGE/share/chimera/packaging/systemd/chimera-signaling.service"
+install -m 0644 "$ROOT/services/network/signaling.env.example" "$STAGE/share/chimera/signaling/signaling.env.example"
 install -m 0644 "$ROOT/packaging/systemd/node-fabric.env.example" "$STAGE/share/chimera/packaging/systemd/node-fabric.env.example"
 install -m 0644 "$ROOT/rootfs/etc/profile.d/chimera-environment-profile.sh" "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-environment-profile.sh"
 cat > "$STAGE/README-INSTALL.txt" <<'EOF'
@@ -57,8 +61,12 @@ This is an unprivileged Linux-hosted process adapter. Linux remains the kernel.
 It does not boot bare-metal Koronos or install/flash a mobile operating system.
 The optional Chimera trusted-node service is staged under share/chimera; configure
 mutual TLS and an explicit peer allowlist before starting it. The desktop preview
-and its manual-SDP WebRTC VoiceConnect P2P client are staged under
+and its WebRTC VoiceConnect P2P client are staged under
 share/chimera/desktop-preview; serve them only from a trusted HTTPS/localhost origin.
+The optional signaling relay source and service unit are under share/chimera/signaling
+and share/chimera/packaging/systemd; install Node.js, run npm install in the signaling
+directory, configure a strong CHIMERA_SIGNAL_TOKEN, then enable the unit. Keep it on
+loopback and expose remote signaling only through a TLS/WSS reverse proxy.
 EOF
 tar -C "$OUT" -czf "$STAGE.tar.gz" "$(basename "$STAGE")"
 sha256sum "$STAGE.tar.gz" > "$STAGE.tar.gz.sha256"
