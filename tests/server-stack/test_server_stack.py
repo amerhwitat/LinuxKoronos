@@ -1,6 +1,7 @@
 import json,os,subprocess,tempfile,unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
+SCRIPT=ROOT/"services/server-stack/chimera-server-stack"
 class TestServerStack(unittest.TestCase):
  def test_opt_in_and_packages(self):
   d=json.loads((ROOT/"services/server-stack/server-profiles.json").read_text()); self.assertFalse(d["defaults"]["installed"]); self.assertFalse(d["defaults"]["enabled"]); self.assertEqual(d["defaults"]["exposed_ports"],[]); self.assertIn("apache2",d["profiles"]["web"]["packages"]["debian"]); self.assertIn("postfix",d["profiles"]["mail"]["packages"]["debian"]); self.assertEqual(d["profiles"]["apache_james"]["catalog_project"],"james")
@@ -19,6 +20,8 @@ class TestServerStack(unittest.TestCase):
    self.assertEqual(result.returncode,0,result.stderr)
    self.assertIn("apt-get install",result.stdout)
    self.assertFalse(marker.exists())
+ def test_help_is_available_without_installation(self):
+  r=subprocess.run(["bash",str(SCRIPT),"--help"],capture_output=True,text=True); self.assertEqual(r.returncode,0,r.stderr); self.assertIn("never opens firewall",r.stdout)
  def test_examples_are_loopback_only(self):
   base=ROOT/"services/server-stack/examples"
   httpd=(base/"httpd-vhost.conf.example").read_text()
