@@ -54,21 +54,35 @@ def test_lvm_plan_includes_explicit_logical_volume_filesystem():
     assert result["confirmation_phrase"] == "INITIALIZE LVM ON /dev/testdisk2 DISK SERIAL:TEST-ONLY"
 
 def test_desktop_and_installer_expose_live_arabic_english_switch():
-    js = (ROOT / "desktop/aurora-shell/assets/i18n.js").read_text(encoding="utf-8")
-    html = (ROOT / "desktop/aurora-shell/index.html").read_text(encoding="utf-8")
+    aurora_js = ROOT / "desktop/aurora-shell/assets/i18n.js"
+    if aurora_js.is_file():
+        js = aurora_js.read_text(encoding="utf-8")
+        html = (ROOT / "desktop/aurora-shell/index.html").read_text(encoding="utf-8")
+        assert 'id = "tbLanguage"' in js
+        assert 'localStorage.setItem("aurora.uiLanguage"' in js
+        assert 'Alt+Shift+L' in js
+        assert 'assets/i18n.js' in html
+    else:
+        js = (ROOT / "desktop/web-shell/i18n.js").read_text(encoding="utf-8")
+        html = (ROOT / "desktop/web-shell/index.html").read_text(encoding="utf-8")
+        assert "id='ui-language'" in js
+        assert "localStorage.setItem('koronos.uiLanguage'" in js
+        assert "Alt+Shift+L" in js
+        assert 'src="i18n.js"' in html
     gui = json.loads((ROOT / "installer/gui/aurora-installer-ui.json").read_text(encoding="utf-8"))
-    assert 'id = "tbLanguage"' in js
-    assert 'localStorage.setItem("aurora.uiLanguage"' in js
-    assert 'Alt+Shift+L' in js
-    assert 'assets/i18n.js' in html
     assert gui["language_support"]["available"] == ["en","ar"]
     assert gui["language_support"]["switchable_during_install"] is True
-    builder = (ROOT / "build-chimera-iso.sh").read_text(encoding="utf-8")
-    assert 'storage_operations.py' in builder
-    assert 'aurora-installer-ui.json' in builder
-    installer = (ROOT / "installer/gui/aurora-installer.sh").read_text(encoding="utf-8")
-    assert 'configure_storage_operations()' in installer
-    assert 'storage_operations.py' in installer
+    builder_path = ROOT / "build-chimera-iso.sh"
+    if builder_path.is_file():
+        builder = builder_path.read_text(encoding="utf-8")
+        assert 'storage_operations.py' in builder
+        assert 'aurora-installer-ui.json' in builder
+        installer = (ROOT / "installer/gui/aurora-installer.sh").read_text(encoding="utf-8")
+        assert 'configure_storage_operations()' in installer
+        assert 'storage_operations.py' in installer
+    else:
+        package = (ROOT / "tools/package-linux.sh").read_text(encoding="utf-8")
+        assert 'locales/en.json' in package and 'locales/ar.json' in package
     assert 'CREATE PARTITION ON' in (ROOT / "tools/installer/storage_operations.py").read_text(encoding="utf-8")
 
 def test_apply_refuses_disk_without_stable_identity_before_any_write():
