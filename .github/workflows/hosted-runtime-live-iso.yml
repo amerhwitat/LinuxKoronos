@@ -29,6 +29,10 @@ on:
       - "tools/package-linux.sh"
       - "tools/network/chimera-netctl.sh"
       - "tools/storage/chimera-live-mounts.sh"
+      - "tests/network/test_live_network_mounts_contract.py"
+      - "desktop/web-shell/voiceconnect-p2p.js"
+      - "tools/network/chimera-netctl.sh"
+      - "tools/storage/chimera-live-mounts.sh"
       - ".github/workflows/hosted-runtime-live-iso.yml"
   push:
     branches: [main]
