@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+if ! getent group chimera >/dev/null 2>&1; then groupadd --system chimera; fi
+if ! id chimera >/dev/null 2>&1; then useradd --system --gid chimera --home-dir /nonexistent --shell /usr/sbin/nologin chimera; fi
+if [ -d /usr/lib/chimera/signaling ]; then
+  chown -R root:chimera /usr/lib/chimera/signaling
+  chmod 0750 /usr/lib/chimera/signaling
+  chmod -R g+rX,o-rwx /usr/lib/chimera/signaling
+fi
