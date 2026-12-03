@@ -89,6 +89,8 @@ def test_hosted_package_and_live_iso_stage_fonts_locales_and_voiceconnect_p2p():
     package = (ROOT / "tools/package-linux.sh").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/hosted-runtime-live-iso.yml").read_text(encoding="utf-8")
     assert 'cp -a "$ROOT/desktop/web-shell/." "$STAGE/share/chimera/desktop-preview/"' in package
+    assert "font-catalog.json" in package
+    assert "locales/en.json" in package and "locales/ar.json" in package
     assert "fonts-noto-core" in workflow
     assert "fonts-hosny-amiri" in workflow
     assert "font-catalog.json" in workflow
