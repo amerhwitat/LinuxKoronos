@@ -17,13 +17,10 @@ install -m 0644 "$ROOT/config/fonts/free-fonts.json" "$STAGE/share/chimera/rootf
 install -m 0755 "$ROOT/tools/network/chimera-netctl.sh" "$STAGE/share/chimera/rootfs/usr/local/bin/chimera-netctl"
 install -m 0755 "$ROOT/tools/storage/chimera-live-mounts.sh" "$STAGE/share/chimera/rootfs/usr/local/bin/chimera-live-mounts"
 install -m 0755 "$ROOT/tools/storage/chimera-live-mounts-watch.sh" "$STAGE/share/chimera/rootfs/usr/local/bin/chimera-live-mounts-watch"
-install -m 0755 "$ROOT/tools/storage/chimera-live-mounts-watch.sh" "$STAGE/share/chimera/rootfs/usr/local/bin/chimera-live-mounts-watch"
 install -D -m 0644 "$ROOT/packaging/systemd/chimera-live-mounts.service" "$STAGE/share/chimera/rootfs/usr/lib/systemd/system/chimera-live-mounts.service"
-install -D -m 0644 "$ROOT/packaging/systemd/chimera-live-mounts-watch.service" "$STAGE/share/chimera/rootfs/usr/lib/systemd/system/chimera-live-mounts-watch.service"
 install -D -m 0644 "$ROOT/packaging/systemd/chimera-live-mounts-watch.service" "$STAGE/share/chimera/rootfs/usr/lib/systemd/system/chimera-live-mounts-watch.service"
 mkdir -p "$STAGE/share/chimera/rootfs/etc/systemd/system/multi-user.target.wants"
 ln -sfn /usr/lib/systemd/system/chimera-live-mounts.service "$STAGE/share/chimera/rootfs/etc/systemd/system/multi-user.target.wants/chimera-live-mounts.service"
-ln -sfn /usr/lib/systemd/system/chimera-live-mounts-watch.service "$STAGE/share/chimera/rootfs/etc/systemd/system/multi-user.target.wants/chimera-live-mounts-watch.service"
 ln -sfn /usr/lib/systemd/system/chimera-live-mounts-watch.service "$STAGE/share/chimera/rootfs/etc/systemd/system/multi-user.target.wants/chimera-live-mounts-watch.service"
 install -D -m 0644 "$ROOT/tools/network/chimera-udhcpc-script.sh" "$STAGE/share/chimera/rootfs/usr/local/lib/chimera/chimera-udhcpc-script.sh"
 install -D -m 0644 "$ROOT/tools/network/signaling-server.mjs" "$STAGE/share/chimera/rootfs/usr/lib/chimera/signaling/signaling-server.mjs"
@@ -60,7 +57,6 @@ install -m 0644 "$ROOT/docs/NODE_FABRIC_HOST_ADAPTER.md" "$STAGE/share/chimera/d
 install -m 0644 "$ROOT/packaging/systemd/chimera-node-fabric.service" "$STAGE/share/chimera/packaging/systemd/chimera-node-fabric.service"
 install -m 0644 "$ROOT/packaging/systemd/chimera-live-mounts.service" "$STAGE/share/chimera/packaging/systemd/chimera-live-mounts.service"
 install -m 0644 "$ROOT/packaging/systemd/chimera-live-mounts-watch.service" "$STAGE/share/chimera/packaging/systemd/chimera-live-mounts-watch.service"
-install -m 0644 "$ROOT/packaging/systemd/chimera-live-mounts-watch.service" "$STAGE/share/chimera/packaging/systemd/chimera-live-mounts-watch.service"
 install -m 0644 "$ROOT/tools/network/signaling-server.mjs" "$STAGE/share/chimera/signaling/signaling-server.mjs"
 install -m 0644 "$ROOT/tools/network/package.json" "$STAGE/share/chimera/signaling/package.json"
 install -m 0644 "$ROOT/tools/network/chimera-udhcpc-script.sh" "$STAGE/share/chimera/signaling/chimera-udhcpc-script.sh"
@@ -82,7 +78,8 @@ mutual TLS and an explicit peer allowlist before starting it. The desktop previe
 and its WebRTC VoiceConnect P2P client are staged under
 share/chimera/desktop-preview; serve them only from a trusted HTTPS/localhost origin.
 The optional signaling relay source and service unit are under share/chimera/signaling
-and share/chimera/packaging/systemd; install Node.js, run npm install in the signaling
+and share/chimera/packaging/systemd; install Node.js and the Debian node-ws package
+(or run npm install in the signaling directory), then configure a strong CHIMERA_SIGNAL_TOKEN
 directory, configure a strong CHIMERA_SIGNAL_TOKEN, then enable the unit. Keep it on
 loopback and expose remote signaling only through a TLS/WSS reverse proxy.
 EOF
