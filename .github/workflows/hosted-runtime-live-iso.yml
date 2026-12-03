@@ -29,6 +29,11 @@ on:
       - "tools/package-linux.sh"
       - "packaging/systemd/chimera-live-mounts.service"
       - "tools/network/chimera-netctl.sh"
+      - "tools/network/signaling-server.mjs"
+      - "tools/network/package.json"
+      - "services/network/**"
+      - "config/package-lists/linuxkoronos-network.list.chroot"
+      - "config/hooks/live/0100-chimera-signaling-user.hook.chroot"
       - "tools/storage/chimera-live-mounts.sh"
       - "tests/network/test_live_network_mounts_contract.py"
       - "desktop/web-shell/voiceconnect-p2p.js"
@@ -122,6 +127,9 @@ jobs:
           ctest --test-dir build --output-on-failure
           bash tests/smoke.sh ./build/koronos-host
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Prepare Debian live image with the hosted runtime
         run: |
           set -euo pipefail
@@ -141,6 +149,13 @@ jobs:
           mkdir -p config/includes.chroot/usr/share/chimera/desktop-preview
           cp -a desktop/web-shell/. config/includes.chroot/usr/share/chimera/desktop-preview/
           install -D -m 0755 tools/network/chimera-netctl.sh config/includes.chroot/usr/local/bin/chimera-netctl
+          install -D -m 0644 tools/network/signaling-server.mjs config/includes.chroot/usr/lib/chimera/signaling/signaling-server.mjs
+          install -D -m 0644 tools/network/package.json config/includes.chroot/usr/lib/chimera/signaling/package.json
+          npm install --prefix config/includes.chroot/usr/lib/chimera/signaling --omit=dev --no-audit --no-fund
+          install -D -m 0644 services/network/chimera-signaling.service config/includes.chroot/lib/systemd/system/chimera-signaling.service
+          install -D -m 0644 services/network/signaling.env.example config/includes.chroot/usr/share/doc/linuxkoronos/signaling.env.example
+          chmod 0755 config/hooks/live/0100-chimera-signaling-user.hook.chroot
+          sh -n config/hooks/live/0100-chimera-signaling-user.hook.chroot
           install -D -m 0755 tools/storage/chimera-live-mounts.sh config/includes.chroot/usr/local/bin/chimera-live-mounts
           install -D -m 0644 packaging/systemd/chimera-live-mounts.service config/includes.chroot/lib/systemd/system/chimera-live-mounts.service
           mkdir -p config/includes.chroot/etc/systemd/system/multi-user.target.wants
@@ -180,6 +195,7 @@ jobs:
           chmod 0755 config/includes.chroot/usr/local/bin/rsvg
           test -x config/includes.chroot/usr/local/bin/rsvg
           printf '%s\n' librsvg2-bin syslinux-utils > config/package-lists/linuxkoronos-svg.list.chroot
+          test -s config/package-lists/linuxkoronos-network.list.chroot
           cat > config/package-lists/linuxkoronos-fonts.list.chroot <<'PKGS'
           fontconfig
           fonts-dejavu-core
@@ -313,6 +329,10 @@ jobs:
           cmp --silent packaging/systemd/chimera-live-mounts.service "$RUNNER_TEMP/chimera-live-mounts.service"
           test -L config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts.service
           cmp --silent tools/network/chimera-netctl.sh "$RUNNER_TEMP/chimera-netctl"
+          unsquashfs -cat "$squashfs" usr/lib/chimera/signaling/signaling-server.mjs > "$RUNNER_TEMP/signaling-server.mjs"
+          unsquashfs -cat "$squashfs" lib/systemd/system/chimera-signaling.service > "$RUNNER_TEMP/chimera-signaling.service"
+          cmp --silent tools/network/signaling-server.mjs "$RUNNER_TEMP/signaling-server.mjs"
+          cmp --silent services/network/chimera-signaling.service "$RUNNER_TEMP/chimera-signaling.service"
           cmp --silent tools/storage/chimera-live-mounts.sh "$RUNNER_TEMP/chimera-live-mounts"
           font_listing="$(unsquashfs -ll "$squashfs")"
           grep -qi 'NotoSansArabic' <<<"$font_listing"
