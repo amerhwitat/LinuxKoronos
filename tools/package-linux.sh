@@ -46,6 +46,7 @@ install -m 0644 "$ROOT/packaging/systemd/chimera-node-fabric.service" "$STAGE/sh
 install -m 0644 "$ROOT/packaging/systemd/chimera-live-mounts.service" "$STAGE/share/chimera/packaging/systemd/chimera-live-mounts.service"
 install -m 0644 "$ROOT/tools/network/signaling-server.mjs" "$STAGE/share/chimera/signaling/signaling-server.mjs"
 install -m 0644 "$ROOT/tools/network/package.json" "$STAGE/share/chimera/signaling/package.json"
+install -m 0644 "$ROOT/tools/network/chimera-udhcpc-script.sh" "$STAGE/share/chimera/signaling/chimera-udhcpc-script.sh"
 install -m 0644 "$ROOT/services/network/chimera-signaling.service" "$STAGE/share/chimera/packaging/systemd/chimera-signaling.service"
 install -m 0644 "$ROOT/services/network/signaling.env.example" "$STAGE/share/chimera/signaling/signaling.env.example"
 install -m 0644 "$ROOT/packaging/systemd/node-fabric.env.example" "$STAGE/share/chimera/packaging/systemd/node-fabric.env.example"
