@@ -173,6 +173,7 @@ jobs:
           install -D -m 0644 packaging/systemd/chimera-live-mounts.service config/includes.chroot/lib/systemd/system/chimera-live-mounts.service
           mkdir -p config/includes.chroot/etc/systemd/system/multi-user.target.wants
           ln -sfn /lib/systemd/system/chimera-live-mounts.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts.service
+          ln -sfn /lib/systemd/system/chimera-signaling.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-signaling.service
           sh -n config/includes.chroot/usr/local/bin/chimera-netctl
           sh -n config/includes.chroot/usr/local/bin/chimera-live-mounts
           install -D -m 0644 rootfs/usr/share/chimera/appcenter/apps.json config/includes.chroot/usr/share/chimera/appcenter/apps.json
@@ -346,6 +347,7 @@ jobs:
           test -L config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts-watch.service
           cmp --silent packaging/systemd/chimera-live-mounts.service "$RUNNER_TEMP/chimera-live-mounts.service"
           test -L config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts.service
+          test -L config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-signaling.service
           cmp --silent tools/network/chimera-netctl.sh "$RUNNER_TEMP/chimera-netctl"
           unsquashfs -cat "$squashfs" usr/lib/chimera/signaling/signaling-server.mjs > "$RUNNER_TEMP/signaling-server.mjs"
           unsquashfs -cat "$squashfs" lib/systemd/system/chimera-signaling.service > "$RUNNER_TEMP/chimera-signaling.service"
