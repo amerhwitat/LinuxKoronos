@@ -128,6 +128,7 @@ jobs:
           install -D -m 0644 rootfs/usr/share/chimera/appcenter/apps.json config/includes.chroot/usr/share/chimera/appcenter/apps.json
           install -D -m 0644 rootfs/usr/share/applications/koronos-mail.desktop config/includes.chroot/usr/share/applications/koronos-mail.desktop
           install -D -m 0644 rootfs/usr/share/applications/outlook-express-compat.desktop config/includes.chroot/usr/share/applications/outlook-express-compat.desktop
+          for app in thunderbird evolution geary claws-mail kmail; do install -D -m 0644 "rootfs/usr/share/applications/$app.desktop" "config/includes.chroot/usr/share/applications/$app.desktop"; done
           python3 -m json.tool config/includes.chroot/usr/share/chimera/mail/mail-clients.json >/dev/null
           bash -n config/includes.chroot/usr/bin/koronos-mail
           python3 -m json.tool config/includes.chroot/usr/lib/chimera/server-stack/server-profiles.json >/dev/null
