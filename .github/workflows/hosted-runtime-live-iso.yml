@@ -103,6 +103,8 @@ jobs:
           install -D -m 0644 rootfs/usr/lib/chimera/server-stack/server-profiles.json config/includes.chroot/usr/lib/chimera/server-stack/server-profiles.json
           install -D -m 0755 rootfs/usr/lib/chimera/server-stack/chimera-server-stack config/includes.chroot/usr/lib/chimera/server-stack/chimera-server-stack
           install -D -m 0755 rootfs/usr/bin/chimera-server-stack config/includes.chroot/usr/bin/chimera-server-stack
+          mkdir -p config/includes.chroot/usr/share/chimera/server-stack/examples
+          cp -a rootfs/usr/share/chimera/server-stack/examples/. config/includes.chroot/usr/share/chimera/server-stack/examples/
           python3 -m json.tool config/includes.chroot/usr/lib/chimera/server-stack/server-profiles.json >/dev/null
           bash -n config/includes.chroot/usr/lib/chimera/server-stack/chimera-server-stack
           mkdir -p config/includes.chroot/usr/local/bin
