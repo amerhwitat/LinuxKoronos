@@ -10,6 +10,10 @@ def test_voiceconnect_p2p_module_has_real_webrtc_negotiation():
                   "window.CHIMERA_VOICECONNECT_ICE_SERVERS", "configuredIceServers()"):
         assert token in source
     assert "const peer = await ensurePeer(false);" in source
+    assert "new WebSocket" in source
+    assert "WSS for remote signaling" in source
+    assert 'type: "join"' in source
+    assert 'type: "offer"' in source and 'type: "answer"' in source
 
 
 def test_voiceconnect_module_is_loaded_by_the_web_desktop():
