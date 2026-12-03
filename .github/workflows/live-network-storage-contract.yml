@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - 'tools/storage/chimera-live-mounts.sh'
+      - 'tools/storage/chimera-live-mounts-watch.sh'
+      - 'packaging/systemd/chimera-live-mounts-watch.service'
       - 'tools/network/chimera-netctl.sh'
       - 'tools/network/chimera-udhcpc-script.sh'
       - 'tools/network/signaling-server.mjs'
@@ -46,6 +48,7 @@ jobs:
       - name: Shell syntax
         run: |
           sh -n tools/storage/chimera-live-mounts.sh
+          sh -n tools/storage/chimera-live-mounts-watch.sh
           sh -n tools/network/chimera-netctl.sh
           sh -n tools/network/chimera-udhcpc-script.sh
           node --check tools/network/signaling-server.mjs
