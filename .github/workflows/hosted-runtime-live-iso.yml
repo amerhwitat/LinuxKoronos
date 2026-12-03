@@ -10,6 +10,9 @@ on:
       - "tests/**"
       - "services/server-stack/**"
       - "rootfs/usr/lib/chimera/server-stack/**"
+      - "rootfs/usr/bin/chimera-server-stack"
+      - "services/server-stack/**"
+      - "rootfs/usr/lib/chimera/server-stack/**"
       - "tools/package-linux.sh"
       - ".github/workflows/hosted-runtime-live-iso.yml"
   push:
@@ -19,6 +22,9 @@ on:
       - "include/**"
       - "CMakeLists.txt"
       - "tests/**"
+      - "services/server-stack/**"
+      - "rootfs/usr/lib/chimera/server-stack/**"
+      - "rootfs/usr/bin/chimera-server-stack"
       - "tools/package-linux.sh"
       - ".github/workflows/hosted-runtime-live-iso.yml"
 
