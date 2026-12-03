@@ -19,6 +19,7 @@ install -m 0755 "$ROOT/tools/storage/chimera-live-mounts.sh" "$STAGE/share/chime
 install -m 0644 "$ROOT/config/fonts/font-catalog.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/fonts/font-catalog.json"
 install -m 0644 "$ROOT/config/locales/en.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/locales/en.json"
 install -m 0644 "$ROOT/config/locales/ar.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/locales/ar.json"
+install -D -m 0644 "$ROOT/desktop/applications/chimera-network-manager.desktop" "$STAGE/share/chimera/rootfs/usr/share/applications/chimera-network-manager.desktop"
 cp -a "$ROOT/desktop/web-shell/." "$STAGE/share/chimera/desktop-preview/"
 install -m 0644 "$ROOT/config/i18n/arabic-command-aliases.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n/arabic-command-aliases.json"
 install -m 0644 "$ROOT/system/commands/chimera-arabic.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n/chimera-arabic.json"
