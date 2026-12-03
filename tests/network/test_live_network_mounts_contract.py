@@ -31,6 +31,8 @@ def test_hosted_package_and_live_iso_ship_network_and_mount_helpers():
     workflow = (ROOT / ".github/workflows/hosted-runtime-live-iso.yml").read_text(encoding="utf-8")
     assert "chimera-netctl.sh" in package
     assert "chimera-live-mounts.sh" in package
+    assert "chimera-live-mounts-watch.sh" in package
+    assert "chimera-live-mounts-watch.service" in package
     assert "chimera-live-mounts.service" in package
     assert "rootfs/usr/lib/systemd/system/chimera-live-mounts.service" in package
     assert "rootfs/usr/lib/systemd/system/chimera-signaling.service" in package
@@ -55,3 +57,13 @@ def test_hosted_live_media_uses_systemd_automount():
     unit = (ROOT / "packaging/systemd/chimera-live-mounts.service").read_text(encoding="utf-8")
     assert "ExecStart=/usr/local/bin/chimera-live-mounts auto" in unit
     assert "WantedBy=multi-user.target" in unit
+
+def test_hotplug_watcher_rescans_on_block_signature_changes():
+    watcher = (ROOT / "tools/storage/chimera-live-mounts-watch.sh").read_text(encoding="utf-8")
+    assert "blkid" in watcher
+    assert "while :" in watcher
+    assert "sleep 5" in watcher
+    assert '"$MOUNT_TOOL" auto' in watcher
+    unit = (ROOT / "packaging/systemd/chimera-live-mounts-watch.service").read_text(encoding="utf-8")
+    assert "CapabilityBoundingSet=CAP_SYS_ADMIN" in unit
+    assert "ReadWritePaths=/mnt /media" in unit
