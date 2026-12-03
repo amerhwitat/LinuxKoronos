@@ -5,4 +5,51 @@
 }function wireDrag(w,handle){let p=null;handle.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;p={x:e.clientX-w.offsetLeft,y:e.clientY-w.offsetTop};handle.setPointerCapture(e.pointerId)});handle.addEventListener('pointermove',e=>{if(!p)return;w.style.left=Math.max(0,e.clientX-p.x)+'px';w.style.top=Math.max(58,e.clientY-p.y)+'px'});handle.addEventListener('pointerup',()=>p=null);handle.addEventListener('pointercancel',()=>p=null)}$('#profile').addEventListener('change',e=>setProfile(e.target.value));try{setProfile(localStorage.getItem(profileKey)||'koronos')}catch(_){setProfile('koronos')}function updateClock(){const d=new Date();$('#clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}updateClock();setInterval(updateClock,15000);document.addEventListener('click',e=>{const shortcut=e.target.closest('.shortcut');if(shortcut){$$('.shortcut').forEach(x=>x.classList.toggle('selected',x===shortcut));if(shortcutClickTimer)clearTimeout(shortcutClickTimer);if(e.detail===1){shortcutClickCount=1;shortcutClickTimer=setTimeout(()=>{shortcutClickCount=0;shortcutClickTimer=null},320);return}if(e.detail===2){shortcutClickCount=2;shortcutClickTimer=setTimeout(()=>{if(shortcutClickCount===2)app(shortcut.dataset.app);shortcutClickCount=0;shortcutClickTimer=null},320);return}if(e.detail>=3){shortcutClickCount=0;shortcutClickTimer=null;app('settings');return}}const a=e.target.closest('[data-action]');if(a){const k=a.dataset.action;if(k==='flash'){app('flash')}else if(k==='launcher'){launcher.classList.toggle('hidden');a.setAttribute('aria-expanded',String(!launcher.classList.contains('hidden')))}else app(k);return}const b=e.target.closest('[data-app]');if(b){app(b.dataset.app);launcher.classList.add('hidden')}});function saveIconOrder(){try{localStorage.setItem(layoutKey,JSON.stringify($$('.shortcut',$('#icons')).map(el=>el.dataset.app)))}catch(_){}}function bindIconDrag(el){el.draggable=true;el.addEventListener('dragstart',e=>{drag=el.dataset.app;dragNode=el;e.dataTransfer.setData('text/plain',drag);e.dataTransfer.effectAllowed=el.closest('#icons')?'move':'copy'});}$$('.shortcut').forEach(bindIconDrag);$$('#launcher [data-app]').forEach(el=>{el.draggable=true;el.addEventListener('dragstart',e=>{drag=el.dataset.app;dragNode=el;e.dataTransfer.setData('text/plain',drag);e.dataTransfer.effectAllowed='copy'})});$('#icons').addEventListener('dragover',e=>{if(drag)e.preventDefault()});$('#icons').addEventListener('drop',e=>{if(!drag)return;e.preventDefault();if(dragNode&&dragNode.closest('#icons')){$('#icons').append(dragNode)}else if(!$('.shortcut',$('#icons')).some(el=>el.dataset.app===drag)){const copy=document.createElement('button');copy.className='shortcut';copy.dataset.app=drag;const glyph=document.createElement('span');glyph.textContent=({files:'📁',browser:'🌐',terminal:'⌨️',system:'📊',settings:'⚙️',voiceconnect:'🎙️',flash:'📱'})[drag]||'◆';copy.append(glyph,document.createTextNode(titles[drag]||drag));$('#icons').append(copy);bindIconDrag(copy)}saveIconOrder();drag=null;dragNode=null});
 document.addEventListener('wheel',e=>{if(!e.ctrlKey||!e.target.closest('.desktop'))return;e.preventDefault();const current=Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--scale'))||1;const next=Math.min(1.8,Math.max(.65,current+(e.deltaY<0?.05:-.05)));document.documentElement.style.setProperty('--scale',String(next));document.documentElement.style.setProperty('--icon-size',(27*next)+'px')},{passive:false});
 document.addEventListener('keydown',e=>{if(!e.ctrlKey)return;if(e.key==='+'||e.key==='='||e.key==='-'||e.key==='_'){e.preventDefault();const current=Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--scale'))||1;const direction=(e.key==='+'||e.key==='=')?1:-1;const next=Math.min(1.8,Math.max(.65,current+direction*.05));document.documentElement.style.setProperty('--scale',String(next));document.documentElement.style.setProperty('--icon-size',(27*next)+'px')}});
-try{const order=JSON.parse(localStorage.getItem(layoutKey)||'[]');if(Array.isArray(order))order.forEach(id=>{const icon=$$('.shortcut',$('#icons')).find(el=>el.dataset.app===id);if(icon)$('#icons').append(icon)})}catch(_){};document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('shortcut'))app(e.target.dataset.app);if(e.key==='Escape')launcher.classList.add('hidden')});})();
+try{const order=JSON.parse(localStorage.getItem(layoutKey)||'[]');if(Array.isArray(order))order.forEach(id=>{const icon=$$('.shortcut',$('#icons')).find(el=>el.dataset.app===id);if(icon)$('#icons').append(icon)})}catch(_){};document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('shortcut'))app(e.target.dataset.app);if(e.key==='Escape')launcher.classList.add('hidden')});
+const taskbar=$('.taskbar'),taskbarGrip=$('#taskbarMove');
+if(taskbar&&taskbarGrip){
+ let placement=null;
+ try{placement=JSON.parse(localStorage.getItem('koronos.web-shell.taskbar.v1')||'null')}catch(_){}
+ if(!placement||!['horizontal','vertical'].includes(placement.orientation)){
+  placement={orientation:getComputedStyle(taskbar).flexDirection==='column'?'vertical':'horizontal',x:null,y:null};
+ }
+ const applyTaskbar=()=>{
+  const vertical=placement.orientation==='vertical';
+  taskbar.classList.toggle('taskbar-vertical',vertical);
+  taskbar.style.flexDirection=vertical?'column':'row';
+  if(vertical){taskbar.style.width='58px';taskbar.style.height='auto';}
+  else{taskbar.style.width='auto';taskbar.style.height='auto';}
+  if(Number.isFinite(placement.x)&&Number.isFinite(placement.y)){
+   const r=taskbar.getBoundingClientRect();
+   placement.x=Math.max(0,Math.min(Math.max(0,innerWidth-r.width),placement.x));
+   placement.y=Math.max(0,Math.min(Math.max(0,innerHeight-r.height),placement.y));
+   taskbar.style.left=placement.x+'px';taskbar.style.top=placement.y+'px';
+   taskbar.style.right='auto';taskbar.style.bottom='auto';
+  }else{
+   taskbar.style.left='';taskbar.style.top='';taskbar.style.right='';taskbar.style.bottom='';
+  }
+  try{localStorage.setItem('koronos.web-shell.taskbar.v1',JSON.stringify(placement))}catch(_){}
+ };
+ applyTaskbar();
+ let moving=null,suppress=false;
+ taskbarGrip.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;const r=taskbar.getBoundingClientRect();
+  moving={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false};
+  taskbarGrip.setPointerCapture(e.pointerId);e.preventDefault();
+ });
+ taskbarGrip.addEventListener('pointermove',e=>{
+  if(!moving||moving.id!==e.pointerId)return;
+  if(Math.abs(e.movementX)+Math.abs(e.movementY)>1)moving.moved=true;
+  if(!moving.moved)return;
+  placement.x=e.clientX-moving.dx;placement.y=e.clientY-moving.dy;applyTaskbar();
+ });
+ const finish=e=>{if(!moving||moving.id!==e.pointerId)return;suppress=moving.moved;moving=null;};
+ taskbarGrip.addEventListener('pointerup',finish);taskbarGrip.addEventListener('pointercancel',finish);
+ taskbarGrip.addEventListener('click',e=>{
+  e.preventDefault();if(suppress){suppress=false;return;}
+  placement.orientation=placement.orientation==='horizontal'?'vertical':'horizontal';applyTaskbar();
+  taskbarGrip.title='Drag to move; click to flip ('+placement.orientation+')';
+ });
+ addEventListener('resize',applyTaskbar);
+}
+})();
