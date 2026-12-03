@@ -32,6 +32,8 @@ def test_hosted_package_and_live_iso_ship_network_and_mount_helpers():
     assert "chimera-netctl.sh" in package
     assert "chimera-live-mounts.sh" in package
     assert "chimera-live-mounts.service" in package
+    assert "rootfs/usr/lib/systemd/system/chimera-live-mounts.service" in package
+    assert "rootfs/usr/lib/systemd/system/chimera-signaling.service" in package
     assert "signaling-server.mjs" in package
     assert "chimera-udhcpc-script.sh" in package
     assert "chimera-signaling.service" in package
