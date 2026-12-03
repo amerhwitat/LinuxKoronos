@@ -6,6 +6,7 @@ on:
       - 'tools/network/chimera-netctl.sh'
       - 'tools/network/chimera-udhcpc-script.sh'
       - 'tools/network/signaling-server.mjs'
+      - 'tests/network/test-signaling-relay.mjs'
       - 'services/network/**'
       - 'tools/package-linux.sh'
       - 'packaging/systemd/chimera-live-mounts.service'
@@ -48,6 +49,10 @@ jobs:
           sh -n tools/network/chimera-udhcpc-script.sh
           node --check tools/network/signaling-server.mjs
           bash -n tools/package-linux.sh
+      - name: Install signaling relay dependency
+        run: npm install --prefix tools/network --omit=dev --no-audit --no-fund
+      - name: Exercise signaling relay protocol
+        run: node tests/network/test-signaling-relay.mjs
       - name: Contract tests
         run: python -m pytest -q tests/network/test_live_network_mounts_contract.py tests/network/test_voiceconnect_signaling_contract.py tests/desktop/test_voiceconnect_p2p_runtime.py
       - name: Browser syntax
