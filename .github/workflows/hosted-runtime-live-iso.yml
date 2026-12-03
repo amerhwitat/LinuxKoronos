@@ -15,6 +15,9 @@ on:
       - "apps/mail-clients.json"
       - "tools/mail/**"
       - "desktop/applications/**"
+      - "desktop/web-shell/**"
+      - "config/fonts/**"
+      - "config/locales/**"
       - "tests/mail/**"
       - "rootfs/usr/bin/koronos-mail"
       - "rootfs/usr/share/chimera/mail/**"
@@ -125,6 +128,9 @@ jobs:
           install -D -m 0644 rootfs/usr/share/chimera/desktop/w2k-shell-icon-map.json config/includes.chroot/usr/share/chimera/desktop/w2k-shell-icon-map.json
           install -D -m 0644 rootfs/usr/share/chimera/desktop/optional_apps_catalog.json config/includes.chroot/usr/share/chimera/desktop/optional_apps_catalog.json
           install -D -m 0644 rootfs/usr/share/chimera/desktop/desktop-app-catalog.json config/includes.chroot/usr/share/chimera/desktop/desktop-app-catalog.json
+          install -D -m 0644 config/fonts/font-catalog.json config/includes.chroot/usr/share/chimera/fonts/font-catalog.json
+          install -D -m 0644 config/locales/en.json config/includes.chroot/usr/share/chimera/locales/en.json
+          install -D -m 0644 config/locales/ar.json config/includes.chroot/usr/share/chimera/locales/ar.json
           install -D -m 0644 rootfs/usr/share/chimera/appcenter/apps.json config/includes.chroot/usr/share/chimera/appcenter/apps.json
           install -D -m 0644 rootfs/usr/share/applications/koronos-mail.desktop config/includes.chroot/usr/share/applications/koronos-mail.desktop
           install -D -m 0644 rootfs/usr/share/applications/outlook-express-compat.desktop config/includes.chroot/usr/share/applications/outlook-express-compat.desktop
@@ -158,6 +164,21 @@ jobs:
           chmod 0755 config/includes.chroot/usr/local/bin/rsvg
           test -x config/includes.chroot/usr/local/bin/rsvg
           printf '%s\n' librsvg2-bin syslinux-utils > config/package-lists/linuxkoronos-svg.list.chroot
+          cat > config/package-lists/linuxkoronos-fonts.list.chroot <<'PKGS'
+          fontconfig
+          fonts-dejavu-core
+          fonts-noto-core
+          fonts-noto-extra
+          fonts-noto-ui-core
+          fonts-noto-ui-extra
+          fonts-hosny-amiri
+          fonts-sil-scheherazade
+          fonts-freefont-otf
+          fonts-unifont
+          fonts-noto-color-emoji
+          libharfbuzz0b
+          libfribidi0
+          PKGS
           mkdir -p config/includes.chroot/usr/share/doc/linuxkoronos
           install -m 0644 README.md LICENSE config/includes.chroot/usr/share/doc/linuxkoronos/
           cat > config/includes.chroot/usr/share/doc/linuxkoronos/IMAGE-BOUNDARY.txt <<'EOF'
