@@ -9,6 +9,7 @@ LinuxKoronos is a hosted Koronos runtime for Linux builders and Linux workstatio
 - **Process adapter:** starts a named executable with an explicit argument vector using `fork(2)` and `execvp(3)`; it does not invoke a shell.
 - **Exit propagation:** waits for the child, retries interrupted waits, and propagates exit status or signal-derived status.
 - **Unprivileged by default:** no sudo, raw-device writes, filesystem mounts, bootloader changes, or implicit device permissions.
+- **Arabic/English profile catalogue:** `share/chimera/i18n/arabic-english-session.conf` documents an opt-in `en_US.UTF-8` host session, `us,ara` layout pair, `Super+Space` switching convention and RTL/LTR behavior. `share/chimera/fonts/font-packages.json` catalogs redistributable font families and license provenance. Linux still loads the fonts/input-method packages; this hosted adapter does not install a desktop font stack itself.
 
 ## Build and test
 
