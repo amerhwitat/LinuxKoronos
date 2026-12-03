@@ -9,13 +9,16 @@ def test_signaling_relay_is_opt_in_and_authenticated_off_loopback():
     assert "CHIMERA_SIGNAL_TOKEN" in source
     assert "timingSafeEqual" in source
     assert "ws.readyState === WebSocket.OPEN" in source
-    assert "TOKEN is required before starting the signaling relay" in source
+    assert "TOKEN is required when binding beyond loopback" in source
     assert "tokenMatches(m.token)" in source
     assert "'offer','answer','candidate'" in source
 
 
 def test_voiceconnect_browser_client_supports_authenticated_signaling():
-    source = (ROOT / "desktop/aurora-shell/assets/voiceconnect-p2p.js").read_text(encoding="utf-8")
+    candidates = [ROOT / "desktop/aurora-shell/assets/voiceconnect-p2p.js", ROOT / "desktop/web-shell/voiceconnect-p2p.js"]
+    source_path = next((path for path in candidates if path.is_file()), None)
+    assert source_path is not None, "VoiceConnect P2P client is missing"
+    source = source_path.read_text(encoding="utf-8")
     for token in ("new WebSocket", "WSS for remote signaling", 'type: "join"',
                   'type: "offer"', 'type: "answer"', "peerMap", "handleSignal"):
         assert token in source
