@@ -8,6 +8,8 @@ on:
       - "include/**"
       - "CMakeLists.txt"
       - "tests/**"
+      - "services/server-stack/**"
+      - "rootfs/usr/lib/chimera/server-stack/**"
       - "tools/package-linux.sh"
       - ".github/workflows/hosted-runtime-live-iso.yml"
   push:
@@ -89,6 +91,11 @@ jobs:
       - name: Prepare Debian live image with the hosted runtime
         run: |
           set -euo pipefail
+          install -D -m 0644 rootfs/usr/lib/chimera/server-stack/server-profiles.json config/includes.chroot/usr/lib/chimera/server-stack/server-profiles.json
+          install -D -m 0755 rootfs/usr/lib/chimera/server-stack/chimera-server-stack config/includes.chroot/usr/lib/chimera/server-stack/chimera-server-stack
+          install -D -m 0755 rootfs/usr/bin/chimera-server-stack config/includes.chroot/usr/bin/chimera-server-stack
+          python3 -m json.tool config/includes.chroot/usr/lib/chimera/server-stack/server-profiles.json >/dev/null
+          bash -n config/includes.chroot/usr/lib/chimera/server-stack/chimera-server-stack
           mkdir -p config/includes.chroot/usr/local/bin
           install -m 0755 build/koronos-host config/includes.chroot/usr/local/bin/koronos-host
           # live-build invokes SVG conversion inside its chroot as well as on
