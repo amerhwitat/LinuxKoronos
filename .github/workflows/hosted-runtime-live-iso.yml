@@ -12,6 +12,14 @@ on:
       - "services/server-stack/**"
       - "rootfs/usr/lib/chimera/server-stack/**"
       - "rootfs/usr/bin/chimera-server-stack"
+      - "apps/mail-clients.json"
+      - "tools/mail/**"
+      - "desktop/applications/**"
+      - "tests/mail/**"
+      - "rootfs/usr/bin/koronos-mail"
+      - "rootfs/usr/share/chimera/mail/**"
+      - "rootfs/usr/share/chimera/desktop/**"
+      - "rootfs/usr/share/applications/*mail*.desktop"
       - "services/server-stack/**"
       - "rootfs/usr/lib/chimera/server-stack/**"
       - "tools/package-linux.sh"
@@ -91,6 +99,10 @@ jobs:
       - name: Build and test the Linux-hosted Koronos runtime
         run: |
           python3 -m unittest discover -s tests/server-stack -p 'test_*.py' -v
+          python3 -m unittest discover -s tests/mail -p 'test_*.py' -v
+          python3 -m json.tool apps/mail-clients.json >/dev/null
+          python3 -m json.tool desktop/applications/w2k-shell-icon-map.json >/dev/null
+          bash -n tools/mail/koronos-mail
           python3 -m unittest discover -s tests/driver_rollback -p 'test_*.py' -v
           python3 -m json.tool rootfs/usr/lib/chimera/server-stack/server-profiles.json >/dev/null
           bash -n rootfs/usr/lib/chimera/server-stack/chimera-server-stack
@@ -107,6 +119,13 @@ jobs:
           install -D -m 0755 rootfs/usr/bin/chimera-server-stack config/includes.chroot/usr/bin/chimera-server-stack
           mkdir -p config/includes.chroot/usr/share/chimera/server-stack/examples
           cp -a rootfs/usr/share/chimera/server-stack/examples/. config/includes.chroot/usr/share/chimera/server-stack/examples/
+          install -D -m 0755 rootfs/usr/bin/koronos-mail config/includes.chroot/usr/bin/koronos-mail
+          install -D -m 0644 rootfs/usr/share/chimera/mail/mail-clients.json config/includes.chroot/usr/share/chimera/mail/mail-clients.json
+          install -D -m 0644 rootfs/usr/share/chimera/desktop/w2k-shell-icon-map.json config/includes.chroot/usr/share/chimera/desktop/w2k-shell-icon-map.json
+          install -D -m 0644 rootfs/usr/share/applications/koronos-mail.desktop config/includes.chroot/usr/share/applications/koronos-mail.desktop
+          install -D -m 0644 rootfs/usr/share/applications/outlook-express-compat.desktop config/includes.chroot/usr/share/applications/outlook-express-compat.desktop
+          python3 -m json.tool config/includes.chroot/usr/share/chimera/mail/mail-clients.json >/dev/null
+          bash -n config/includes.chroot/usr/bin/koronos-mail
           python3 -m json.tool config/includes.chroot/usr/lib/chimera/server-stack/server-profiles.json >/dev/null
           bash -n config/includes.chroot/usr/lib/chimera/server-stack/chimera-server-stack
           mkdir -p config/includes.chroot/usr/local/bin
