@@ -54,3 +54,10 @@ changes live in ChimeraIIOS and its OctavianOS vendored source tree. This
 repository's current hosted-runtime image uses its Linux host console/input
 stack; it does not yet contain or boot the freestanding Koronos kernel, so the
 upstream IRQ implementation is not represented as a LinuxKoronos hardware fix.
+
+
+## Bilingual UI and hosted storage adapter sync (December 2026)
+
+The shared installer reference files now include English/Arabic locale selection metadata and a Linux-userspace storage helper at `tools/installer/storage_operations.py`. The helper is dry-run by default; create/delete/format/LVM operations require root, a selected whole disk from `lsblk`, an unmounted target and an exact operation/device confirmation. Supported host tools are checked before writes. FAT12/16/32, VFAT, exFAT, NTFS, ext4, XFS and Btrfs map to their corresponding mkfs utilities; QFS is gated behind an explicit qualification flag. VFAT is the filesystem identifier; “VFS” is not a specific disk format.
+
+This is a source/reference sync only in LinuxKoronos. It is not yet wired to the LinuxKoronos build or its hosted installer runtime, and does not qualify native Koronos partition, LVM or filesystem drivers. The web desktop now has a persistent English/Arabic selector with RTL layout and Alt+Shift+L. The installer helper persists the selected language for subsequent wizard stages; the current Zenity dialog itself is not hot-swapped while open.
