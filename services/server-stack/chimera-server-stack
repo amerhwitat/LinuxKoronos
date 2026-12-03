@@ -5,7 +5,7 @@ PROFILE="${CHIMERA_SERVER_STACK_PROFILE:-$ROOT/server-profiles.json}"
 ACTION="${1:-status}"; TARGET="${2:-all}"; DRY_RUN=0
 [[ "${3:-}" == --dry-run ]] && DRY_RUN=1
 fail(){ echo "[server-stack] ERROR: $*" >&2; exit 2; }
-case "$ACTION" in -h|--help|help) usage; exit 0;; esac
+case "$ACTION" in -h|--help|help) echo "Usage: chimera-server-stack list|status [web|mail|all] | install [web|mail|all] [--dry-run] | enable|disable web|mail; install never opens firewall ports."; exit 0;; esac
 [[ -r "$PROFILE" ]] || fail "profile manifest missing: $PROFILE"
 command -v python3 >/dev/null || fail "python3 required"
 [[ ! -r /etc/os-release ]] || . /etc/os-release
