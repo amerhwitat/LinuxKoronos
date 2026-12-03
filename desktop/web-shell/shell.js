@@ -25,8 +25,12 @@ if(taskbar&&taskbarGrip){
    placement.y=Math.max(0,Math.min(Math.max(0,innerHeight-r.height),placement.y));
    taskbar.style.left=placement.x+'px';taskbar.style.top=placement.y+'px';
    taskbar.style.right='auto';taskbar.style.bottom='auto';
+  }else if(vertical){
+   taskbar.style.left='0';taskbar.style.top='58px';taskbar.style.right='auto';taskbar.style.bottom='auto';
+   taskbar.style.height='calc(100% - 58px)';taskbar.style.transform='none';
   }else{
-   taskbar.style.left='';taskbar.style.top='';taskbar.style.right='';taskbar.style.bottom='';
+   taskbar.style.left='0';taskbar.style.top='auto';taskbar.style.right='0';taskbar.style.bottom='0';
+   taskbar.style.height='auto';taskbar.style.transform='none';
   }
   try{localStorage.setItem('koronos.web-shell.taskbar.v1',JSON.stringify(placement))}catch(_){}
  };
