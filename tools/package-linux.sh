@@ -10,10 +10,11 @@ OUT="$ROOT/dist"
 STAGE="$OUT/LinuxKoronos-$VERSION-linux-$ARCH"
 rm -rf "$STAGE"
 install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos" "$STAGE/share/chimera/p2p/python" "$STAGE/share/chimera/p2p/schema" "$STAGE/share/chimera/docs" "$STAGE/share/chimera/data/network" "$STAGE/share/chimera/data/neural" "$STAGE/share/chimera/packaging/systemd" "$STAGE/share/chimera/rootfs/etc/profile.d"
-install -d "$STAGE/share/chimera/rootfs/usr/bin" "$STAGE/share/chimera/rootfs/usr/share/chimera/fonts" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n"
+install -d "$STAGE/share/chimera/rootfs/usr/bin" "$STAGE/share/chimera/rootfs/usr/share/chimera/fonts" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n" "$STAGE/share/chimera/desktop-preview"
 install -m 0644 "$ROOT/rootfs/etc/profile.d/chimera-utf8-profile.sh" "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-utf8-profile.sh"
 install -m 0644 "$ROOT/rootfs/etc/profile.d/chimera-arabic-commands.sh" "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-arabic-commands.sh"
 install -m 0644 "$ROOT/config/fonts/free-fonts.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/fonts/free-fonts.json"
+cp -a "$ROOT/desktop/web-shell/." "$STAGE/share/chimera/desktop-preview/"
 install -m 0644 "$ROOT/config/i18n/arabic-command-aliases.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n/arabic-command-aliases.json"
 install -m 0644 "$ROOT/system/commands/chimera-arabic.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n/chimera-arabic.json"
 python3 "$ROOT/tools/i18n/build_arabic_commands.py" --destdir "$STAGE/share/chimera/rootfs"
@@ -46,7 +47,9 @@ Run: ./bin/koronos-host info
 This is an unprivileged Linux-hosted process adapter. Linux remains the kernel.
 It does not boot bare-metal Koronos or install/flash a mobile operating system.
 The optional Chimera trusted-node service is staged under share/chimera; configure
-mutual TLS and an explicit peer allowlist before starting it.
+mutual TLS and an explicit peer allowlist before starting it. The desktop preview
+and its manual-SDP WebRTC VoiceConnect P2P client are staged under
+share/chimera/desktop-preview; serve them only from a trusted HTTPS/localhost origin.
 EOF
 tar -C "$OUT" -czf "$STAGE.tar.gz" "$(basename "$STAGE")"
 sha256sum "$STAGE.tar.gz" > "$STAGE.tar.gz.sha256"
