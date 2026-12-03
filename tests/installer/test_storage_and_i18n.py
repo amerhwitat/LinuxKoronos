@@ -71,15 +71,6 @@ def test_desktop_and_installer_expose_live_arabic_english_switch():
     assert 'storage_operations.py' in installer
     assert 'CREATE PARTITION ON' in (ROOT / "tools/installer/storage_operations.py").read_text(encoding="utf-8")
 
-if __name__ == "__main__":
-    tests = [test_storage_operations_default_to_dry_run_and_require_explicit_confirmation,
-             test_storage_adapter_refuses_mounted_disk,
-             test_storage_adapter_rejects_unknown_filesystem_and_untrusted_boundary,
-             test_lvm_plan_includes_explicit_logical_volume_filesystem,
-             test_desktop_and_installer_expose_live_arabic_english_switch]
-    for test in tests: test()
-    print(f"PASS: {len(tests)} storage/i18n tests")
-
 def test_apply_refuses_disk_without_stable_identity_before_any_write():
     import argparse
     args = argparse.Namespace(operation="format", device="/dev/testdisk", number=2,
@@ -92,3 +83,13 @@ def test_apply_refuses_disk_without_stable_identity_before_any_write():
         assert "stable serial or WWN identity" in str(exc)
     else:
         raise AssertionError("destructive operation accepted without stable disk identity")
+
+if __name__ == "__main__":
+    tests = [test_storage_operations_default_to_dry_run_and_require_explicit_confirmation,
+             test_storage_adapter_refuses_mounted_disk,
+             test_storage_adapter_rejects_unknown_filesystem_and_untrusted_boundary,
+             test_lvm_plan_includes_explicit_logical_volume_filesystem,
+             test_desktop_and_installer_expose_live_arabic_english_switch,
+             test_apply_refuses_disk_without_stable_identity_before_any_write]
+    for test in tests: test()
+    print(f"PASS: {len(tests)} storage/i18n tests")
