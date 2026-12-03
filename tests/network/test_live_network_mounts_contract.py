@@ -48,6 +48,8 @@ def test_hosted_package_and_live_iso_ship_network_and_mount_helpers():
     assert "signaling-server.mjs" in package
     assert "chimera-udhcpc-script.sh" in package
     assert "chimera-signaling.service" in package
+    assert "multi-user.target.wants/chimera-signaling.service" in package
+    assert "test -L config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-signaling.service" in workflow
     assert "usr/local/bin/chimera-netctl" in workflow
     assert "usr/local/bin/chimera-live-mounts" in workflow
     assert "unsquashfs -cat" in workflow
