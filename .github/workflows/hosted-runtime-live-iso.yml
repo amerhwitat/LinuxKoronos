@@ -122,6 +122,9 @@ jobs:
           install -D -m 0755 rootfs/usr/bin/koronos-mail config/includes.chroot/usr/bin/koronos-mail
           install -D -m 0644 rootfs/usr/share/chimera/mail/mail-clients.json config/includes.chroot/usr/share/chimera/mail/mail-clients.json
           install -D -m 0644 rootfs/usr/share/chimera/desktop/w2k-shell-icon-map.json config/includes.chroot/usr/share/chimera/desktop/w2k-shell-icon-map.json
+          install -D -m 0644 rootfs/usr/share/chimera/desktop/optional_apps_catalog.json config/includes.chroot/usr/share/chimera/desktop/optional_apps_catalog.json
+          install -D -m 0644 rootfs/usr/share/chimera/desktop/desktop-app-catalog.json config/includes.chroot/usr/share/chimera/desktop/desktop-app-catalog.json
+          install -D -m 0644 rootfs/usr/share/chimera/appcenter/apps.json config/includes.chroot/usr/share/chimera/appcenter/apps.json
           install -D -m 0644 rootfs/usr/share/applications/koronos-mail.desktop config/includes.chroot/usr/share/applications/koronos-mail.desktop
           install -D -m 0644 rootfs/usr/share/applications/outlook-express-compat.desktop config/includes.chroot/usr/share/applications/outlook-express-compat.desktop
           python3 -m json.tool config/includes.chroot/usr/share/chimera/mail/mail-clients.json >/dev/null
