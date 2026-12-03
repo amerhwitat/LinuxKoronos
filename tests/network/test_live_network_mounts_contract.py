@@ -27,6 +27,9 @@ def test_hosted_package_and_live_iso_ship_network_and_mount_helpers():
     workflow = (ROOT / ".github/workflows/hosted-runtime-live-iso.yml").read_text(encoding="utf-8")
     assert "chimera-netctl.sh" in package
     assert "chimera-live-mounts.sh" in package
+    assert "chimera-live-mounts.service" in package
     assert "usr/local/bin/chimera-netctl" in workflow
     assert "usr/local/bin/chimera-live-mounts" in workflow
     assert "unsquashfs -cat" in workflow
+    assert "chimera-live-mounts.service" in workflow
+    assert "multi-user.target.wants" in workflow
