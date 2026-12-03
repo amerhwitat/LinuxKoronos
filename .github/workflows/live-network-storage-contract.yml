@@ -5,6 +5,7 @@ on:
       - 'tools/storage/chimera-live-mounts.sh'
       - 'tools/network/chimera-netctl.sh'
       - 'tools/package-linux.sh'
+      - 'packaging/systemd/chimera-live-mounts.service'
       - 'desktop/web-shell/voiceconnect-p2p.js'
       - 'desktop/web-shell/shell.js'
       - 'tests/network/test_live_network_mounts_contract.py'
