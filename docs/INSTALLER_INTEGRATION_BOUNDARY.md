@@ -9,8 +9,11 @@ Koronos/Jasper initramfs installer or native disk/boot mutation backend.
 
 Canonical upstream workflow:
 1. Passive firmware, CPU, PCI/USB, storage, graphics and NIC inventory.
-2. First interactive configuration: select NIC, bring link up, choose DHCP,
-   static IPv4/IPv6, DNS, route, hostname, or explicitly continue offline.
+2. First interactive configuration: select a detected NIC using its interface
+   name, MAC address, link state/speed, bound driver and PCI vendor/device IDs;
+   bring the link up; choose DHCP, static IPv4, DNS, route, hostname, or
+   explicitly continue offline. The current initramfs helper supports DHCP,
+   static IPv4 and offline mode; IPv6 configuration remains a planned capability.
 3. Select and verify local ISO or HTTP/HTTPS/NFS package source.
 4. Select Workstation, Server, Developer or Minimal edition.
 5. Select architecture and compatibility profile.
@@ -22,9 +25,14 @@ Canonical upstream workflow:
 11. Install, verify filesystem/driver/network/boot state, then reboot.
 
 Reference patterns:
-- RHEL 9: network/hostname, network-based repositories, software selection.
-- Windows Server: language/keyboard, edition, disk selection, installation,
-  administrator account customization.
+- RHEL 9 Anaconda: select a detected interface, enable it, configure address,
+  DNS and routes, set hostname, then select local/network source and verify
+  repository metadata. The installer also models bridge/bond/VLAN interfaces.
+- Windows Server Setup: choose language/keyboard, installation option/edition,
+  license terms, target disk, install, administrator password, then initial
+  server configuration. Server Core and Desktop Experience are distinct.
+- The Chimera initramfs helper logs NIC MAC/link/driver/PCI identity and supports
+  DHCP/static IPv4/offline selection; it does not install a replacement driver.
 
 Sources:
 - https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/interactively_installing_rhel_over_the_network/customizing-the-system-in-the-installer_rhel-installer
