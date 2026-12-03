@@ -2,6 +2,7 @@ import json,os,subprocess,tempfile,unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 SCRIPT=ROOT/"services/server-stack/chimera-server-stack"
+MANIFEST=ROOT/"services/server-stack/server-profiles.json"
 class TestServerStack(unittest.TestCase):
  def test_opt_in_and_packages(self):
   d=json.loads((ROOT/"services/server-stack/server-profiles.json").read_text()); self.assertFalse(d["defaults"]["installed"]); self.assertFalse(d["defaults"]["enabled"]); self.assertEqual(d["defaults"]["exposed_ports"],[]); self.assertIn("apache2",d["profiles"]["web"]["packages"]["debian"]); self.assertIn("postfix",d["profiles"]["mail"]["packages"]["debian"]); self.assertEqual(d["profiles"]["apache_james"]["catalog_project"],"james")
@@ -11,11 +12,13 @@ class TestServerStack(unittest.TestCase):
   with tempfile.TemporaryDirectory() as td:
    marker=Path(td)/"apt-was-run"
    fake=Path(td)/"apt-get"
-   fake.write_text("#!/bin/sh\\ntouch "+str(marker)+"\\n")
+   fake.write_text("#!/bin/sh\ntouch "+str(marker)+"\n")
    fake.chmod(0o755)
    env=os.environ.copy()
    env["PATH"]=td+os.pathsep+env.get("PATH","")
-   env["CHIMERA_SERVER_STACK_PROFILE"]=str(MANIFEST)
+   env["CHIMERA_SERVER_STACK_ROOT"]=td
+   env["ID"]="ubuntu"
+   (Path(td)/"server-profiles.json").write_text(MANIFEST.read_text())
    result=subprocess.run(["bash",str(SCRIPT),"install","web","--dry-run"],env=env,capture_output=True,text=True)
    self.assertEqual(result.returncode,0,result.stderr)
    self.assertIn("apt-get install",result.stdout)
