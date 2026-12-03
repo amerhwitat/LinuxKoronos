@@ -167,6 +167,7 @@ jobs:
           install -D -m 0755 tools/storage/chimera-live-mounts.sh config/includes.chroot/usr/local/bin/chimera-live-mounts
           install -D -m 0755 tools/storage/chimera-live-mounts-watch.sh config/includes.chroot/usr/local/bin/chimera-live-mounts-watch
           install -D -m 0644 packaging/systemd/chimera-live-mounts-watch.service config/includes.chroot/lib/systemd/system/chimera-live-mounts-watch.service
+          mkdir -p config/includes.chroot/etc/systemd/system/multi-user.target.wants
           ln -sfn /lib/systemd/system/chimera-live-mounts-watch.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts-watch.service
           sh -n config/includes.chroot/usr/local/bin/chimera-live-mounts-watch
           install -D -m 0644 packaging/systemd/chimera-live-mounts.service config/includes.chroot/lib/systemd/system/chimera-live-mounts.service
