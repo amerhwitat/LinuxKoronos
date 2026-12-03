@@ -61,3 +61,11 @@ upstream IRQ implementation is not represented as a LinuxKoronos hardware fix.
 The shared installer reference files now include English/Arabic locale selection metadata and a Linux-userspace storage helper at `tools/installer/storage_operations.py`. The helper is dry-run by default; create/delete/format/LVM operations require root, a selected whole disk from `lsblk`, an unmounted target and an exact operation/device confirmation. Supported host tools are checked before writes. FAT12/16/32, VFAT, exFAT, NTFS, ext4, XFS and Btrfs map to their corresponding mkfs utilities; QFS is gated behind an explicit qualification flag. VFAT is the filesystem identifier; “VFS” is not a specific disk format.
 
 This is a source/reference sync only in LinuxKoronos. It is not yet wired to the LinuxKoronos build or its hosted installer runtime, and does not qualify native Koronos partition, LVM or filesystem drivers. The web desktop now has a persistent English/Arabic selector with RTL layout and Alt+Shift+L. The installer helper persists the selected language for subsequent wizard stages; the current Zenity dialog itself is not hot-swapped while open.
+
+## Desktop language selector
+
+The hosted Koronos web-shell now loads `desktop/web-shell/i18n.js`, which provides an English/Arabic selector in the top bar, persists the selected locale, switches document direction between LTR and RTL, and supports Alt+Shift+L. This is UI localization for the hosted preview shell; it does not certify Arabic coverage for the native Koronos compositor or native installer.
+
+## Storage safety boundary
+
+The Chimera hosted Linux installer adapter is the reference implementation for guarded partition and filesystem operations. VFS is a kernel filesystem abstraction, not a disk format. QFS is not offered by default; it is available only when a validated `mkfs.qfs` implementation is explicitly enabled. These hosted Linux operations are not native Koronos VFS/partition-driver support and must not be represented as such.
