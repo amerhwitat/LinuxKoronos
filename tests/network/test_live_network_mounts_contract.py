@@ -47,6 +47,8 @@ def test_hosted_package_and_live_iso_ship_network_and_mount_helpers():
     assert "chimera-signaling.service" in workflow
     assert "chimera-udhcpc-script.sh" in workflow
     assert "chimera-network-manager.desktop" in workflow
+    wants = "config/includes.chroot/etc/systemd/system/multi-user.target.wants"
+    assert workflow.index("mkdir -p " + wants) < workflow.index("chimera-live-mounts-watch.service " + wants)
     packages = (ROOT / "config/package-lists/linuxkoronos-network.list.chroot").read_text(encoding="utf-8")
     assert "network-manager" in packages and "network-manager-gnome" in packages
     assert "node-ws" in packages, "VoiceConnect signaling server needs the packaged ws runtime"
