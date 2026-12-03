@@ -10,10 +10,13 @@ OUT="$ROOT/dist"
 STAGE="$OUT/LinuxKoronos-$VERSION-linux-$ARCH"
 rm -rf "$STAGE"
 install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos" "$STAGE/share/chimera/p2p/python" "$STAGE/share/chimera/p2p/schema" "$STAGE/share/chimera/docs" "$STAGE/share/chimera/data/network" "$STAGE/share/chimera/data/neural" "$STAGE/share/chimera/packaging/systemd" "$STAGE/share/chimera/rootfs/etc/profile.d"
-install -d "$STAGE/share/chimera/rootfs/usr/bin" "$STAGE/share/chimera/rootfs/usr/share/chimera/fonts" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n" "$STAGE/share/chimera/desktop-preview"
+install -d "$STAGE/share/chimera/rootfs/usr/bin" "$STAGE/share/chimera/rootfs/usr/share/chimera/fonts" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n" "$STAGE/share/chimera/rootfs/usr/share/chimera/locales" "$STAGE/share/chimera/desktop-preview"
 install -m 0644 "$ROOT/rootfs/etc/profile.d/chimera-utf8-profile.sh" "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-utf8-profile.sh"
 install -m 0644 "$ROOT/rootfs/etc/profile.d/chimera-arabic-commands.sh" "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-arabic-commands.sh"
 install -m 0644 "$ROOT/config/fonts/free-fonts.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/fonts/free-fonts.json"
+install -m 0644 "$ROOT/config/fonts/font-catalog.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/fonts/font-catalog.json"
+install -m 0644 "$ROOT/config/locales/en.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/locales/en.json"
+install -m 0644 "$ROOT/config/locales/ar.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/locales/ar.json"
 cp -a "$ROOT/desktop/web-shell/." "$STAGE/share/chimera/desktop-preview/"
 install -m 0644 "$ROOT/config/i18n/arabic-command-aliases.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n/arabic-command-aliases.json"
 install -m 0644 "$ROOT/system/commands/chimera-arabic.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n/chimera-arabic.json"
@@ -22,6 +25,9 @@ test -x "$STAGE/share/chimera/rootfs/usr/bin/عرض" && test -x "$STAGE/share/ch
 bash -n "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-utf8-profile.sh" "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-arabic-commands.sh"
 dash -n "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-utf8-profile.sh" "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-arabic-commands.sh"
 python3 -m json.tool "$STAGE/share/chimera/rootfs/usr/share/chimera/fonts/free-fonts.json" >/dev/null
+python3 -m json.tool "$STAGE/share/chimera/rootfs/usr/share/chimera/fonts/font-catalog.json" >/dev/null
+python3 -m json.tool "$STAGE/share/chimera/rootfs/usr/share/chimera/locales/en.json" >/dev/null
+python3 -m json.tool "$STAGE/share/chimera/rootfs/usr/share/chimera/locales/ar.json" >/dev/null
 python3 -m json.tool "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n/arabic-command-aliases.json" >/dev/null
 install -m 0755 "$BIN" "$STAGE/bin/koronos-host"
 install -m 0644 "$ROOT/README.md" "$STAGE/share/doc/LinuxKoronos/README.md"
