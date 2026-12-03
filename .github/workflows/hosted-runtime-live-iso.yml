@@ -131,6 +131,8 @@ jobs:
           install -D -m 0644 config/fonts/font-catalog.json config/includes.chroot/usr/share/chimera/fonts/font-catalog.json
           install -D -m 0644 config/locales/en.json config/includes.chroot/usr/share/chimera/locales/en.json
           install -D -m 0644 config/locales/ar.json config/includes.chroot/usr/share/chimera/locales/ar.json
+          mkdir -p config/includes.chroot/usr/share/chimera/desktop-preview
+          cp -a desktop/web-shell/. config/includes.chroot/usr/share/chimera/desktop-preview/
           install -D -m 0644 rootfs/usr/share/chimera/appcenter/apps.json config/includes.chroot/usr/share/chimera/appcenter/apps.json
           install -D -m 0644 rootfs/usr/share/applications/koronos-mail.desktop config/includes.chroot/usr/share/applications/koronos-mail.desktop
           install -D -m 0644 rootfs/usr/share/applications/outlook-express-compat.desktop config/includes.chroot/usr/share/applications/outlook-express-compat.desktop
@@ -289,6 +291,8 @@ jobs:
           unsquashfs -cat "$squashfs" usr/share/chimera/locales/ar.json > "$RUNNER_TEMP/locale-ar.json"
           cmp --silent config/locales/en.json "$RUNNER_TEMP/locale-en.json"
           cmp --silent config/locales/ar.json "$RUNNER_TEMP/locale-ar.json"
+          unsquashfs -cat "$squashfs" usr/share/chimera/desktop-preview/voiceconnect-p2p.js > "$RUNNER_TEMP/voiceconnect-p2p.js"
+          cmp --silent desktop/web-shell/voiceconnect-p2p.js "$RUNNER_TEMP/voiceconnect-p2p.js"
           font_listing="$(unsquashfs -ll "$squashfs")"
           grep -qi 'NotoSansArabic' <<<"$font_listing"
           grep -qi 'NotoNaskhArabic' <<<"$font_listing"
