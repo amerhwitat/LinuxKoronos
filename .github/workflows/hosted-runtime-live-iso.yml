@@ -283,6 +283,16 @@ jobs:
           test -s "$squashfs"
           unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
           cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/share/chimera/fonts/font-catalog.json > "$RUNNER_TEMP/font-catalog.json"
+          cmp --silent config/fonts/font-catalog.json "$RUNNER_TEMP/font-catalog.json"
+          unsquashfs -cat "$squashfs" usr/share/chimera/locales/en.json > "$RUNNER_TEMP/locale-en.json"
+          unsquashfs -cat "$squashfs" usr/share/chimera/locales/ar.json > "$RUNNER_TEMP/locale-ar.json"
+          cmp --silent config/locales/en.json "$RUNNER_TEMP/locale-en.json"
+          cmp --silent config/locales/ar.json "$RUNNER_TEMP/locale-ar.json"
+          font_listing="$(unsquashfs -ll "$squashfs")"
+          grep -qi 'NotoSansArabic' <<<"$font_listing"
+          grep -qi 'NotoNaskhArabic' <<<"$font_listing"
+          grep -qi 'Amiri' <<<"$font_listing"
           sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
           cat > linuxkoronos-iso-boundary.txt <<'EOF'
           ISO payload verification passed: /usr/local/bin/koronos-host inside
