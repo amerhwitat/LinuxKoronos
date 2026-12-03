@@ -19,6 +19,7 @@ on:
       - "rootfs/usr/bin/koronos-mail"
       - "rootfs/usr/share/chimera/mail/**"
       - "rootfs/usr/share/chimera/desktop/**"
+      - "rootfs/usr/share/chimera/appcenter/**"
       - "rootfs/usr/share/applications/*mail*.desktop"
       - "services/server-stack/**"
       - "rootfs/usr/lib/chimera/server-stack/**"
