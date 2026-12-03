@@ -12,6 +12,7 @@ def test_voiceconnect_p2p_module_has_real_webrtc_audio_video_and_signaling():
                   'type: "join"', 'type: "offer"', 'type: "answer"'):
         assert token in source
     assert "const peer = await ensurePeer(false);" in source
+    assert "retrying audio-only" in source
 
 
 def test_voiceconnect_module_is_loaded_by_the_web_desktop():
