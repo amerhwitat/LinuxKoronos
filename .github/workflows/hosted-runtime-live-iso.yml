@@ -38,6 +38,8 @@ on:
       - "tools/storage/chimera-live-mounts.sh"
       - "tests/network/test_live_network_mounts_contract.py"
       - "desktop/web-shell/voiceconnect-p2p.js"
+      - "desktop/applications/chimera-network-manager.desktop"
+      - "config/package-lists/linuxkoronos-network.list.chroot"
       - "tools/network/chimera-netctl.sh"
       - "tools/storage/chimera-live-mounts.sh"
       - ".github/workflows/hosted-runtime-live-iso.yml"
@@ -157,6 +159,7 @@ jobs:
           npm install --prefix config/includes.chroot/usr/lib/chimera/signaling --omit=dev --no-audit --no-fund
           install -D -m 0644 services/network/chimera-signaling.service config/includes.chroot/lib/systemd/system/chimera-signaling.service
           install -D -m 0644 services/network/signaling.env.example config/includes.chroot/usr/share/doc/linuxkoronos/signaling.env.example
+          install -D -m 0644 desktop/applications/chimera-network-manager.desktop config/includes.chroot/usr/share/applications/chimera-network-manager.desktop
           chmod 0755 config/hooks/live/0100-chimera-signaling-user.hook.chroot
           sh -n config/hooks/live/0100-chimera-signaling-user.hook.chroot
           install -D -m 0755 tools/storage/chimera-live-mounts.sh config/includes.chroot/usr/local/bin/chimera-live-mounts
