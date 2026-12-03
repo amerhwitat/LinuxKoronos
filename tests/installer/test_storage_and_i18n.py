@@ -97,6 +97,11 @@ def test_hosted_package_and_live_iso_stage_fonts_locales_and_voiceconnect_p2p():
     assert "locales/ar.json" in workflow
     assert "desktop-preview/voiceconnect-p2p.js" in workflow
 
+
+def test_partition_path_uses_sata_and_nvme_device_conventions():
+    assert storage.partition_path("/dev/sda", 2) == "/dev/sda2"
+    assert storage.partition_path("/dev/nvme0n1", 2) == "/dev/nvme0n1p2"
+
 if __name__ == "__main__":
     tests = [test_storage_operations_default_to_dry_run_and_require_explicit_confirmation,
              test_storage_adapter_refuses_mounted_disk,
@@ -104,6 +109,7 @@ if __name__ == "__main__":
              test_lvm_plan_includes_explicit_logical_volume_filesystem,
              test_desktop_and_installer_expose_live_arabic_english_switch,
              test_apply_refuses_disk_without_stable_identity_before_any_write,
-             test_hosted_package_and_live_iso_stage_fonts_locales_and_voiceconnect_p2p]
+             test_hosted_package_and_live_iso_stage_fonts_locales_and_voiceconnect_p2p,
+             test_partition_path_uses_sata_and_nvme_device_conventions]
     for test in tests: test()
     print(f"PASS: {len(tests)} storage/i18n tests")
