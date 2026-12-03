@@ -141,6 +141,9 @@ jobs:
           cp -a desktop/web-shell/. config/includes.chroot/usr/share/chimera/desktop-preview/
           install -D -m 0755 tools/network/chimera-netctl.sh config/includes.chroot/usr/local/bin/chimera-netctl
           install -D -m 0755 tools/storage/chimera-live-mounts.sh config/includes.chroot/usr/local/bin/chimera-live-mounts
+          install -D -m 0644 packaging/systemd/chimera-live-mounts.service config/includes.chroot/lib/systemd/system/chimera-live-mounts.service
+          mkdir -p config/includes.chroot/etc/systemd/system/multi-user.target.wants
+          ln -sfn /lib/systemd/system/chimera-live-mounts.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts.service
           sh -n config/includes.chroot/usr/local/bin/chimera-netctl
           sh -n config/includes.chroot/usr/local/bin/chimera-live-mounts
           install -D -m 0644 rootfs/usr/share/chimera/appcenter/apps.json config/includes.chroot/usr/share/chimera/appcenter/apps.json
@@ -305,6 +308,9 @@ jobs:
           cmp --silent desktop/web-shell/voiceconnect-p2p.js "$RUNNER_TEMP/voiceconnect-p2p.js"
           unsquashfs -cat "$squashfs" usr/local/bin/chimera-netctl > "$RUNNER_TEMP/chimera-netctl"
           unsquashfs -cat "$squashfs" usr/local/bin/chimera-live-mounts > "$RUNNER_TEMP/chimera-live-mounts"
+          unsquashfs -cat "$squashfs" lib/systemd/system/chimera-live-mounts.service > "$RUNNER_TEMP/chimera-live-mounts.service"
+          cmp --silent packaging/systemd/chimera-live-mounts.service "$RUNNER_TEMP/chimera-live-mounts.service"
+          test -L config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts.service
           cmp --silent tools/network/chimera-netctl.sh "$RUNNER_TEMP/chimera-netctl"
           cmp --silent tools/storage/chimera-live-mounts.sh "$RUNNER_TEMP/chimera-live-mounts"
           font_listing="$(unsquashfs -ll "$squashfs")"
