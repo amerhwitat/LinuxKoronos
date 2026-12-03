@@ -73,7 +73,8 @@
       "create-partition",
       "delete-partition",
       "format",
-      "lvm-pv-vg-lv"
+      "lvm-pv-vg-lv",
+      "read-only-smart-health-recommendations"
     ],
     "filesystems": [
       "ext4",
@@ -89,6 +90,14 @@
     ],
     "destructive_confirmation": "exact-target-and-operation-phrase",
     "default": "dry-run",
-    "automatic_erase": false
+    "automatic_erase": false,
+    "recommendations": {
+      "mode": "read-only",
+      "signals": [
+        "SMART health when available",
+        "NVMe/SSD/HDD media classification"
+      ],
+      "policy": "failing devices are flagged; unavailable health requires manual review; no automatic target selection"
+    }
   }
 }
