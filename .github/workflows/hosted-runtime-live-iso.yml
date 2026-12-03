@@ -36,6 +36,8 @@ on:
       - "config/package-lists/linuxkoronos-network.list.chroot"
       - "config/hooks/live/0100-chimera-signaling-user.hook.chroot"
       - "tools/storage/chimera-live-mounts.sh"
+      - "tools/storage/chimera-live-mounts-watch.sh"
+      - "packaging/systemd/chimera-live-mounts-watch.service"
       - "tests/network/test_live_network_mounts_contract.py"
       - "desktop/web-shell/voiceconnect-p2p.js"
       - "desktop/applications/chimera-network-manager.desktop"
@@ -163,6 +165,10 @@ jobs:
           chmod 0755 config/hooks/live/0100-chimera-signaling-user.hook.chroot
           sh -n config/hooks/live/0100-chimera-signaling-user.hook.chroot
           install -D -m 0755 tools/storage/chimera-live-mounts.sh config/includes.chroot/usr/local/bin/chimera-live-mounts
+          install -D -m 0755 tools/storage/chimera-live-mounts-watch.sh config/includes.chroot/usr/local/bin/chimera-live-mounts-watch
+          install -D -m 0644 packaging/systemd/chimera-live-mounts-watch.service config/includes.chroot/lib/systemd/system/chimera-live-mounts-watch.service
+          ln -sfn /lib/systemd/system/chimera-live-mounts-watch.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts-watch.service
+          sh -n config/includes.chroot/usr/local/bin/chimera-live-mounts-watch
           install -D -m 0644 packaging/systemd/chimera-live-mounts.service config/includes.chroot/lib/systemd/system/chimera-live-mounts.service
           mkdir -p config/includes.chroot/etc/systemd/system/multi-user.target.wants
           ln -sfn /lib/systemd/system/chimera-live-mounts.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts.service
@@ -332,6 +338,11 @@ jobs:
           unsquashfs -cat "$squashfs" usr/local/bin/chimera-netctl > "$RUNNER_TEMP/chimera-netctl"
           unsquashfs -cat "$squashfs" usr/local/bin/chimera-live-mounts > "$RUNNER_TEMP/chimera-live-mounts"
           unsquashfs -cat "$squashfs" lib/systemd/system/chimera-live-mounts.service > "$RUNNER_TEMP/chimera-live-mounts.service"
+          unsquashfs -cat "$squashfs" usr/local/bin/chimera-live-mounts-watch > "$RUNNER_TEMP/chimera-live-mounts-watch"
+          unsquashfs -cat "$squashfs" lib/systemd/system/chimera-live-mounts-watch.service > "$RUNNER_TEMP/chimera-live-mounts-watch.service"
+          cmp --silent tools/storage/chimera-live-mounts-watch.sh "$RUNNER_TEMP/chimera-live-mounts-watch"
+          cmp --silent packaging/systemd/chimera-live-mounts-watch.service "$RUNNER_TEMP/chimera-live-mounts-watch.service"
+          test -L config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts-watch.service
           cmp --silent packaging/systemd/chimera-live-mounts.service "$RUNNER_TEMP/chimera-live-mounts.service"
           test -L config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts.service
           cmp --silent tools/network/chimera-netctl.sh "$RUNNER_TEMP/chimera-netctl"
