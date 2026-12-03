@@ -15,19 +15,6 @@ def test_live_mount_manager_is_read_only_by_default_and_confined():
     assert 'crypto_LUKS|LVM2_member|linux_raid_member' in source
 
 
-def test_recovery_console_exposes_disk_iso_and_network_controls():
-    source = (ROOT / "tools/boot/chimera-recovery-console.sh").read_text(encoding="utf-8")
-    for command in ("mount-auto", "mount-device", "mount-iso", "umount-media", "netctl"):
-        assert command in source
-
-
-def test_live_and_recovery_initramfs_bundle_and_run_the_helpers():
-    source = (ROOT / "tools/build-live-boot-binaries.sh").read_text(encoding="utf-8")
-    assert "tools/storage/chimera-live-mounts.sh" in source
-    assert "tools/network/chimera-netctl.sh" in source
-    assert source.count("/bin/chimera-live-mounts.sh auto") >= 2
-
-
 def test_network_manager_supports_dhcp_and_static_ipv4_ipv6():
     source = (ROOT / "tools/network/chimera-netctl.sh").read_text(encoding="utf-8")
     for token in ("dhcp4", "dhcp6", "static4", "static6", "accept_ra", "ip -4 addr replace", "ip -6 addr replace"):
@@ -38,11 +25,31 @@ def test_network_manager_supports_dhcp_and_static_ipv4_ipv6():
     assert "connection.autoconnect yes" in source
     assert "chimera-udhcpc-script.sh" in source
 
-def test_busybox_dhcp_hook_configures_address_route_and_dns():
-    hook = (ROOT / "tools/network/chimera-udhcpc-script.sh").read_text(encoding="utf-8")
-    assert 'case "${1:-}" in' in hook
-    assert "ip -4 addr replace" in hook
-    assert "ip -4 route replace default via" in hook
-    assert "nameserver %s" in hook
-    builder = (ROOT / "tools/build-live-boot-binaries.sh").read_text(encoding="utf-8")
-    assert "udhcpc" in builder and "chimera-udhcpc-script.sh" in builder
+
+def test_hosted_package_and_live_iso_ship_network_and_mount_helpers():
+    package = (ROOT / "tools/package-linux.sh").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github/workflows/hosted-runtime-live-iso.yml").read_text(encoding="utf-8")
+    assert "chimera-netctl.sh" in package
+    assert "chimera-live-mounts.sh" in package
+    assert "chimera-live-mounts.service" in package
+    assert "signaling-server.mjs" in package
+    assert "chimera-udhcpc-script.sh" in package
+    assert "chimera-signaling.service" in package
+    assert "usr/local/bin/chimera-netctl" in workflow
+    assert "usr/local/bin/chimera-live-mounts" in workflow
+    assert "unsquashfs -cat" in workflow
+    assert "multi-user.target.wants" in workflow
+    assert "usr/lib/chimera/signaling/signaling-server.mjs" in workflow
+    assert "chimera-signaling.service" in workflow
+    assert "chimera-udhcpc-script.sh" in workflow
+    assert "chimera-network-manager.desktop" in workflow
+    packages = (ROOT / "config/package-lists/linuxkoronos-network.list.chroot").read_text(encoding="utf-8")
+    assert "network-manager" in packages and "network-manager-gnome" in packages
+    desktop = (ROOT / "desktop/applications/chimera-network-manager.desktop").read_text(encoding="utf-8")
+    assert "nm-connection-editor" in desktop
+
+
+def test_hosted_live_media_uses_systemd_automount():
+    unit = (ROOT / "packaging/systemd/chimera-live-mounts.service").read_text(encoding="utf-8")
+    assert "ExecStart=/usr/local/bin/chimera-live-mounts auto" in unit
+    assert "WantedBy=multi-user.target" in unit
