@@ -20,3 +20,5 @@ html,body{overflow:auto;scrollbar-gutter:stable}.desktop{overflow:auto;overscrol
 .taskbar.taskbar-vertical [data-action="system"] { margin-top:auto; }
 .taskbar:not(.taskbar-vertical) { width:auto; min-height:52px; height:auto; flex-direction:row; }
 .taskbar:not(.taskbar-vertical) #tasks { flex-direction:row; }
+
+.language-picker{display:inline-flex;align-items:center;gap:6px}.language-picker select{background:#10243a;color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px}html[dir=rtl] .topbar,html[dir=rtl] .taskbar,html[dir=rtl] .icons{direction:rtl}html[dir=rtl] .icons{left:auto;right:14px}html[dir=rtl] #clock{text-align:left}
