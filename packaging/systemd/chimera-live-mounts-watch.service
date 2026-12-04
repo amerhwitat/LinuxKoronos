@@ -1,0 +1,21 @@
+[Unit]
+Description=Chimera live USB and optical media hotplug discovery
+After=local-fs.target systemd-udev-settle.service chimera-live-mounts.service
+Wants=systemd-udev-settle.service
+ConditionPathIsExecutable=/usr/local/bin/chimera-live-mounts-watch
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/chimera-live-mounts-watch
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/mnt /media
+CapabilityBoundingSet=CAP_SYS_ADMIN
+AmbientCapabilities=CAP_SYS_ADMIN
+
+[Install]
+WantedBy=multi-user.target

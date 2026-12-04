@@ -1,0 +1,73 @@
+{
+  "schema": "CHM-DESKTOP-APPLICATION-CATALOG-1",
+  "policy": "Package-provider references; not proof of installation or native Koronos launchability.",
+  "applications": [
+    {
+      "id": "thunderbird",
+      "name": "Mozilla Thunderbird",
+      "category": "internet",
+      "icon": "mail-client",
+      "packages": [
+        "thunderbird"
+      ],
+      "launch": "thunderbird",
+      "status": "optional-app-provider"
+    },
+    {
+      "id": "evolution",
+      "name": "GNOME Evolution",
+      "category": "internet",
+      "icon": "mail-client",
+      "packages": [
+        "evolution"
+      ],
+      "launch": "evolution",
+      "status": "optional-app-provider"
+    },
+    {
+      "id": "geary",
+      "name": "GNOME Geary",
+      "category": "internet",
+      "icon": "mail-client",
+      "packages": [
+        "geary"
+      ],
+      "launch": "geary",
+      "status": "optional-app-provider"
+    },
+    {
+      "id": "claws-mail",
+      "name": "Claws Mail",
+      "category": "internet",
+      "icon": "mail-client",
+      "packages": [
+        "claws-mail"
+      ],
+      "launch": "claws-mail",
+      "status": "optional-app-provider"
+    },
+    {
+      "id": "kmail",
+      "name": "KMail (Kontact)",
+      "category": "internet",
+      "icon": "mail-client",
+      "packages": [
+        "kmail"
+      ],
+      "launch": "kmail",
+      "status": "optional-app-provider"
+    },
+    {
+      "id": "outlook-express-compat",
+      "name": "Outlook Express Compatibility (Thunderbird)",
+      "category": "internet",
+      "icon": "mail-message-new",
+      "packages": [
+        "thunderbird"
+      ],
+      "launch": "koronos-mail launch outlook-express",
+      "status": "compatibility-profile",
+      "note": "POP3/IMAP/SMTP/NNTP launcher alias; not Microsoft Outlook or Outlook Express."
+    }
+  ]
+}

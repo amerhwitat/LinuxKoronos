@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "purpose": "Optional web and mail service profiles",
+  "defaults": {
+    "installed": false,
+    "enabled": false,
+    "exposed_ports": [],
+    "firewall_changes": false,
+    "automatic_start": "package-manager-postinstall-policy"
+  },
+  "profiles": {
+    "web": {
+      "description": "Apache HTTP Server",
+      "upstream": "https://httpd.apache.org/",
+      "packages": {
+        "debian": [
+          "apache2"
+        ],
+        "fedora": [
+          "httpd"
+        ],
+        "arch": [
+          "apache"
+        ]
+      },
+      "service": {
+        "debian": "apache2",
+        "fedora": "httpd",
+        "arch": "httpd"
+      },
+      "ports": [
+        "80/tcp",
+        "443/tcp"
+      ]
+    },
+    "mail": {
+      "description": "Postfix SMTP and Dovecot IMAP/POP3",
+      "upstream": [
+        "https://www.postfix.org/",
+        "https://www.dovecot.org/"
+      ],
+      "packages": {
+        "debian": [
+          "postfix",
+          "dovecot-core",
+          "dovecot-imapd",
+          "dovecot-pop3d"
+        ],
+        "fedora": [
+          "postfix",
+          "dovecot"
+        ],
+        "arch": [
+          "postfix",
+          "dovecot"
+        ]
+      },
+      "services": [
+        "postfix",
+        "dovecot"
+      ],
+      "ports": [
+        "25/tcp",
+        "465/tcp",
+        "587/tcp",
+        "143/tcp",
+        "993/tcp"
+      ]
+    },
+    "apache_james": {
+      "description": "ASF Java mail server",
+      "upstream": "https://james.apache.org/",
+      "catalog_project": "james",
+      "install_mode": "apache-release-manager",
+      "packages": []
+    }
+  },
+  "operations": {
+    "install": "explicit administrator command; distro package scripts may start services according to host policy",
+    "enable": "explicit administrator command",
+    "firewall": "never modified automatically",
+    "koronos": "Linux packages are references, not native Koronos binaries"
+  }
+}
