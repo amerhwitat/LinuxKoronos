@@ -26,6 +26,6 @@ for family in notosansarabic notonaskharabic amiri scheherazadenew notosans; do
   (( count > 0 )) || { echo "No font binaries found: $family" >&2; exit 1; }
   install -m 0644 "$source_dir/OFL.txt" "$OUT/licenses/$family-OFL.txt"
 done
-find "$OUT/fonts" -type f -print0 | sort -z | xargs -0 sha256sum > "$OUT/SHA256SUMS"
+(cd "$OUT" && find fonts -type f -print0 | sort -z | xargs -0 sha256sum) > "$OUT/SHA256SUMS"
 (( $(find "$OUT/fonts" -type f | wc -l) >= 10 )) || { echo "Insufficient font binaries" >&2; exit 1; }
 echo "Pinned SIL OFL Arabic/Latin font pack: $OUT"
