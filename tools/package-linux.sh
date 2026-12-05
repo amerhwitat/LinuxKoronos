@@ -12,6 +12,7 @@ rm -rf "$STAGE"
 install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos" "$STAGE/share/fonts/chimera-ar-en"
 FONT_STAGE="$BUILD_DIR/fonts/ar-en"
 bash "$ROOT/tools/build-arabic-font-pack.sh" "$FONT_STAGE"
+(cd "$FONT_STAGE" && sha256sum -c SHA256SUMS)
 cp -a "$FONT_STAGE/." "$STAGE/share/fonts/chimera-ar-en/"
 install -m 0755 "$BIN" "$STAGE/bin/koronos-host"
 install -m 0644 "$ROOT/README.md" "$STAGE/share/doc/LinuxKoronos/README.md"
