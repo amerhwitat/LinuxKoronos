@@ -9,10 +9,15 @@ BIN="$BUILD_DIR/koronos-host"
 OUT="$ROOT/dist"
 STAGE="$OUT/LinuxKoronos-$VERSION-linux-$ARCH"
 rm -rf "$STAGE"
-install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos"
+install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos" "$STAGE/share/applications"
 install -m 0755 "$BIN" "$STAGE/bin/koronos-host"
 install -m 0644 "$ROOT/README.md" "$STAGE/share/doc/LinuxKoronos/README.md"
 install -m 0644 "$ROOT/LICENSE" "$STAGE/share/doc/LinuxKoronos/LICENSE"
+if [[ -f "$ROOT/packaging/voiceconnect/voiceconnect-p2p" ]]; then
+  install -m 0755 "$ROOT/packaging/voiceconnect/voiceconnect-p2p" "$STAGE/bin/voiceconnect-p2p"
+  install -m 0644 "$ROOT/packaging/voiceconnect/voiceconnect-p2p.desktop" "$STAGE/share/applications/voiceconnect-p2p.desktop"
+  install -m 0644 "$ROOT/packaging/voiceconnect/README.md" "$STAGE/share/doc/LinuxKoronos/VOICECONNECT.md"
+fi
 cat > "$STAGE/README-INSTALL.txt" <<'EOF'
 LinuxKoronos hosted runtime
 ---------------------------
