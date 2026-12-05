@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+bash -n tools/build-arabic-font-pack.sh tools/package-linux.sh packaging/voiceconnect/voiceconnect-p2p
+grep -Fq 'PIN="56d87a6ff042e9d769b6fc54b76daa53b0ecaa7e"' packaging/voiceconnect/voiceconnect-p2p
+grep -Fq 'share/fonts/chimera-ar-en' tools/package-linux.sh
+grep -Fq 'voiceconnect-p2p.desktop' tools/package-linux.sh
+node -e 'const f=require("./config/fonts/free-fonts.json"); if(f.families.length!==39) process.exit(1); if(f.families.filter(x=>x.script==="Arabic").length!==24) process.exit(1);'
+echo "LinuxKoronos VoiceConnect package and font integration: PASS"
