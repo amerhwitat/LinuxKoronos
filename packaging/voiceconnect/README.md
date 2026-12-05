@@ -4,7 +4,7 @@ LinuxKoronos is a hosted Linux process runtime, not a freestanding OS or desktop
 environment. This package supplies an optional launcher for the real Electron/
 WebRTC application maintained in amerhwitat/test.
 
-The launcher pins upstream commit `476a846c24bd18084cc92b008035d1e03670b1ef`, fetches only `voiceconnect-p2p`,
+The launcher pins upstream commit `6aacd40dbb2182d5b818b95ecf5717f611cbe2a1`, fetches only `voiceconnect-p2p`,
 installs npm lockfile dependencies and runs Electron. It requires Git, npm,
 Node.js 24+, a graphical Linux session and network access on first launch.
 Camera/microphone permissions remain user-controlled.
