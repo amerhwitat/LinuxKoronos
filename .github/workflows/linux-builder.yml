@@ -21,6 +21,8 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Smoke test hosted runtime and process adapter
         run: bash tests/smoke.sh ./build/koronos-host
+      - name: Test optional VoiceConnect desktop packaging contract
+        run: python3 -m unittest discover -s tests/desktop -p test_voiceconnect_packaging.py -v
       - name: Package Linux runtime
         run: BUILD_DIR=build bash tools/package-linux.sh
       - name: Upload LinuxKoronos runtime package
