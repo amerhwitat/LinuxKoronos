@@ -6,7 +6,12 @@ This ledger distinguishes Linux-hosted Koronos packaging from a freestanding/nat
 
 - Inspected source commit: `20b90ffe95df096ed72cbeb086aa26e4e2e3564d`.
 - Linux builder run [47869487789](https://github.com/amerhwitat/LinuxKoronos/actions/runs/47869487789): completed successfully. Artifacts include `linuxkoronos-host-executable-X64` and `linuxkoronos-linux-hosted-X64`.
-- Hosted-runtime ISO run [47850909619](https://github.com/amerhwitat/LinuxKoronos/actions/runs/47850909619): completed successfully and published a hosted-runtime ISO artifact.
+- Verified downloaded artifact/package hashes:
+  - `linuxkoronos-host-executable.zip` SHA-256: `2396dd3368c4b6999d548f0442a57388aa8f2a4a102741051d1d5e9ee2d33725`.
+  - Extracted `koronos-host` executable SHA-256: `6119bfa8ce3f55b27137f211591a4daaf7420bcab5d36d6b7f97e3b9c1c958f7`.
+  - `linuxkoronos-hosted-runtime.zip` SHA-256: `47840dd4d73753b3f20b525d256dc27b83c0bcdd1cbf4d54163eff1b702455e0`.
+  - `LinuxKoronos-0.1.0-linux-x86_64.tar.gz` SHA-256: `f6bec7677412f376e81bf62bc76f7ad3c1904dbc3394b9e470382bd292782a6e`; independently recomputed and matched the package's included checksum file.
+- Hosted-runtime ISO run [47850909619](https://github.com/amerhwitat/LinuxKoronos/actions/runs/47850909619): completed successfully and published a hosted-runtime ISO artifact. This is host-backed, not a freestanding Koronos ISO.
 - Font-pack work includes pinned source revision, licensing metadata and checksum verification. This does not by itself prove native shaping/bidi integration or taskbar language switching.
 - Open PR #15 explicitly describes its six-profile desktop as a browser preview. It is not a native Koronos graphical session.
 
