@@ -5,6 +5,7 @@
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
   const profileKey = "linuxkoronos.desktop.profile";
   const sizeKey = "linuxkoronos.desktop.iconSize";
+  const wallpaperKey = "linuxkoronos.desktop.wallpaper";
   const labels = {chimera:"ChimeraIIOS",octavian:"OctavianOS",aurora:"Aurora",koronos:"Koronos",nova:"Nova",mobile:"Mobile OS"};
   const sizes = {large:92,medium:56,small:32};
   let iconSize = Number(localStorage.getItem(sizeKey)) || sizes.medium;
@@ -25,6 +26,14 @@
     iconSize = Math.max(24,Math.min(112,Number(value)||sizes.medium));
     document.documentElement.style.setProperty("--icon-size",iconSize+"px");
     localStorage.setItem(sizeKey,String(iconSize));
+  }
+
+  function setWallpaper(name) {
+    const allowed = ["aurora","marine","glass","night"];
+    if (!allowed.includes(name)) name = "aurora";
+    document.documentElement.dataset.wallpaper = name;
+    $("#wallpaper").value = name;
+    localStorage.setItem(wallpaperKey,name);
   }
 
   function showProperties(node) {
@@ -127,6 +136,7 @@
 
   function wire() {
     $("#profile").addEventListener("change",event=>setProfile(event.target.value));
+    $("#wallpaper").addEventListener("change",event=>setWallpaper(event.target.value));
     $("#large").addEventListener("click",()=>setIconSize(sizes.large));
     $("#medium").addEventListener("click",()=>setIconSize(sizes.medium));
     $("#small").addEventListener("click",()=>setIconSize(sizes.small));
@@ -161,6 +171,7 @@
   }
 
   setProfile(localStorage.getItem(profileKey)||"koronos");
+  setWallpaper(localStorage.getItem(wallpaperKey)||"aurora");
   setIconSize(iconSize);
   wireShortcuts();
   wire();
