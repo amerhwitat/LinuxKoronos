@@ -12,3 +12,8 @@ html[data-profile="mobile"] #topbar{gap:6px;padding:7px}html[data-profile="mobil
 #taskbar.vertical{position:absolute;top:60px;bottom:24px;left:0;width:var(--taskbar-size);height:auto;min-height:0;flex-direction:column;align-items:stretch;border-top:0;border-right:1px solid var(--stroke)}#taskbar.vertical .running-apps{flex-direction:column;overflow:auto}#taskbar.vertical .taskbar-tray{flex-direction:column}
 html[dir="rtl"] #topbar,html[dir="rtl"] #taskbar,html[dir="rtl"] #status{direction:rtl}html[dir="rtl"] .window .body{text-align:right;direction:rtl}
 @media(max-width:760px){#topbar{gap:6px}.brand{width:100%}.toolbar{width:100%}#clock{margin-inline-start:auto}.shortcut-name{font-size:11px}#status span:last-child{display:none}}
+
+html[data-wallpaper="aurora"] #desktop{background:radial-gradient(ellipse at 76% 18%,rgba(100,135,255,.46),transparent 40%),radial-gradient(ellipse at 24% 82%,rgba(30,205,190,.24),transparent 45%),linear-gradient(135deg,#07111f,#17284b 58%,#0b1830)}
+html[data-wallpaper="marine"] #desktop{background:radial-gradient(ellipse at 70% 15%,rgba(75,180,255,.42),transparent 42%),linear-gradient(145deg,#041c32,#0c496b 56%,#071b34)}
+html[data-wallpaper="glass"] #desktop{background:radial-gradient(ellipse at 50% 0%,rgba(190,225,255,.28),transparent 46%),linear-gradient(145deg,#172638,#526d83 50%,#122236)}
+html[data-wallpaper="night"] #desktop{background:radial-gradient(ellipse at 80% 25%,rgba(110,90,210,.2),transparent 42%),linear-gradient(145deg,#050814,#101329 60%,#080b18)}
