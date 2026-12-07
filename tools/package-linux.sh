@@ -9,8 +9,12 @@ BIN="$BUILD_DIR/koronos-host"
 OUT="$ROOT/dist"
 STAGE="$OUT/LinuxKoronos-$VERSION-linux-$ARCH"
 rm -rf "$STAGE"
-install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos" "$STAGE/share/chimera/p2p/python" "$STAGE/share/chimera/p2p/schema" "$STAGE/share/chimera/docs" "$STAGE/share/chimera/data/network" "$STAGE/share/chimera/data/neural" "$STAGE/share/chimera/packaging/systemd" "$STAGE/share/chimera/signaling" "$STAGE/share/chimera/rootfs/etc/profile.d"
+install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos" "$STAGE/share/chimera/p2p/python" "$STAGE/share/chimera/p2p/schema" "$STAGE/share/chimera/docs" "$STAGE/share/chimera/data/network" "$STAGE/share/chimera/data/neural" "$STAGE/share/chimera/packaging/systemd" "$STAGE/share/chimera/signaling" "$STAGE/share/chimera/rootfs/etc/profile.d" "$STAGE/share/fonts/chimera-ar-en" "$STAGE/share/applications"
 install -d "$STAGE/share/chimera/rootfs/usr/bin" "$STAGE/share/chimera/rootfs/usr/local/bin" "$STAGE/share/chimera/rootfs/usr/share/chimera/fonts" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n" "$STAGE/share/chimera/rootfs/usr/share/chimera/locales" "$STAGE/share/chimera/desktop-preview"
+FONT_STAGE="$BUILD_DIR/fonts/ar-en"
+bash "$ROOT/tools/build-arabic-font-pack.sh" "$FONT_STAGE"
+(cd "$FONT_STAGE" && sha256sum -c SHA256SUMS)
+cp -a "$FONT_STAGE/." "$STAGE/share/fonts/chimera-ar-en/"
 install -m 0644 "$ROOT/rootfs/etc/profile.d/chimera-utf8-profile.sh" "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-utf8-profile.sh"
 install -m 0644 "$ROOT/rootfs/etc/profile.d/chimera-arabic-commands.sh" "$STAGE/share/chimera/rootfs/etc/profile.d/chimera-arabic-commands.sh"
 install -m 0644 "$ROOT/config/fonts/free-fonts.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/fonts/free-fonts.json"
@@ -33,6 +37,8 @@ install -m 0644 "$ROOT/config/locales/en.json" "$STAGE/share/chimera/rootfs/usr/
 install -m 0644 "$ROOT/config/locales/ar.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/locales/ar.json"
 install -D -m 0644 "$ROOT/desktop/applications/chimera-network-manager.desktop" "$STAGE/share/chimera/rootfs/usr/share/applications/chimera-network-manager.desktop"
 cp -a "$ROOT/desktop/web-shell/." "$STAGE/share/chimera/desktop-preview/"
+install -m 0644 "$ROOT/packaging/voiceconnect-p2p.desktop" "$STAGE/share/applications/voiceconnect-p2p.desktop"
+
 install -m 0644 "$ROOT/config/i18n/arabic-command-aliases.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n/arabic-command-aliases.json"
 install -m 0644 "$ROOT/system/commands/chimera-arabic.json" "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n/chimera-arabic.json"
 python3 "$ROOT/tools/i18n/build_arabic_commands.py" --destdir "$STAGE/share/chimera/rootfs"
@@ -45,6 +51,7 @@ python3 -m json.tool "$STAGE/share/chimera/rootfs/usr/share/chimera/locales/en.j
 python3 -m json.tool "$STAGE/share/chimera/rootfs/usr/share/chimera/locales/ar.json" >/dev/null
 python3 -m json.tool "$STAGE/share/chimera/rootfs/usr/share/chimera/i18n/arabic-command-aliases.json" >/dev/null
 install -m 0755 "$BIN" "$STAGE/bin/koronos-host"
+install -m 0644 "$ROOT/packaging/voiceconnect-p2p.desktop" "$STAGE/share/applications/voiceconnect-p2p.desktop"
 install -m 0644 "$ROOT/README.md" "$STAGE/share/doc/LinuxKoronos/README.md"
 install -m 0644 "$ROOT/LICENSE" "$STAGE/share/doc/LinuxKoronos/LICENSE"
 install -m 0644 "$ROOT/p2p/python/node_fabric_service.py" "$STAGE/share/chimera/p2p/python/node_fabric_service.py"
@@ -80,9 +87,14 @@ and its WebRTC VoiceConnect P2P client are staged under
 share/chimera/desktop-preview; serve them only from a trusted HTTPS/localhost origin.
 The optional signaling relay source and service unit are under share/chimera/signaling
 and share/chimera/packaging/systemd; install Node.js and the Debian node-ws package
-(or run npm install in the signaling directory), then configure a strong CHIMERA_SIGNAL_TOKEN
-directory, configure a strong CHIMERA_SIGNAL_TOKEN, then enable the unit. Keep it on
-loopback and expose remote signaling only through a TLS/WSS reverse proxy.
+(or run npm install in the signaling directory), then configure a strong
+CHIMERA_SIGNAL_TOKEN, then enable the unit. Keep it on loopback and expose remote signaling only through a TLS/WSS reverse proxy.
+
+Optional Arabic/English fonts are bundled under share/fonts/chimera-ar-en
+and under share/chimera/rootfs/usr/share/chimera/fonts. They are SIL Open Font
+License 1.1 fonts; verify SHA256SUMS before use. For a per-user Linux install,
+copy the TTF/OTF files to ~/.local/share/fonts and run:
+fc-cache -f ~/.local/share/fonts
 EOF
 tar -C "$OUT" -czf "$STAGE.tar.gz" "$(basename "$STAGE")"
 sha256sum "$STAGE.tar.gz" > "$STAGE.tar.gz.sha256"
