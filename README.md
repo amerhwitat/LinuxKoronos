@@ -32,7 +32,7 @@ koronos-host profile
 koronos-host run -- /usr/bin/id -u
 ```
 
-Install the binary under `~/.local/bin` or `/usr/local/bin`. An optional user systemd probe unit is provided at `packaging/systemd/koronos-host-info.service`; it reports host runtime information and is not a long-running init replacement.
+Install the binary under `~/.local/bin` or `/usr/local/bin`. The Linux package also includes an optional `share/applications/voiceconnect-p2p.desktop` launcher and `voiceconnect-p2p` URI-handler registration for the separately installed VoiceConnect desktop client. The client executable must be installed independently and available as `voiceconnect`; LinuxKoronos does not bundle it or provide WebRTC/media transport. An optional user systemd probe unit is provided at `packaging/systemd/koronos-host-info.service`; it reports host runtime information and is not a long-running init replacement.
 
 ## Architecture and boundaries
 
