@@ -56,3 +56,13 @@ test('the hosted browser preview does not claim native kernel or terminal execut
   assert.ok(js.includes('This browser shell does not execute host commands.'));
   assert.ok(js.includes('not a freestanding Koronos desktop kernel'));
 });
+
+
+test('wallpaper presets are selectable and persisted', () => {
+  assert.ok(html.includes('id="wallpaper"'));
+  assert.match(js, /function setWallpaper\(name\)/);
+  assert.match(js, /localStorage\.setItem\(wallpaperKey,name\)/);
+  for (const name of ['aurora','marine','glass','night']) {
+    assert.ok(css.includes('data-wallpaper="' + name + '"'), name);
+  }
+});
