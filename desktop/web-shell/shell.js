@@ -86,8 +86,8 @@
   }
 
   function wireShortcuts() {
-    const shortcuts = $$(".shortcut");
-    const desktopShortcuts = $$(".shortcut",$("#icons"));
+    const shortcuts = $$('.shortcut');
+    const desktopShortcuts = $$('.shortcut',$('#icons'));
     shortcuts.forEach(node=>{
       node.addEventListener("click",event=>{
         event.stopPropagation();
