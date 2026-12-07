@@ -70,3 +70,16 @@ A successful Linux-hosted build validates only this Linux process runtime. It is
 ## Cross-platform command and userspace mapping
 
 See [COMMAND_AND_USERSPACE_MAPPING.md](docs/COMMAND_AND_USERSPACE_MAPPING.md) for the Linux/POSIX, BSD, macOS, Windows CMD and PowerShell command reference, the Linux-userspace-to-Koronos layer map, evidence gates, and the hosted-runtime boundary.
+
+
+## Browser desktop preview
+
+The optional `desktop/web-shell/` is a six-profile browser preview with selectable
+ChimeraIIOS, OctavianOS, Aurora, Koronos, Nova and Mobile OS themes. It includes
+icon selection/open/properties gestures, large/medium/small views, Ctrl+wheel
+resizing, drag/drop shortcuts, taskbar orientation, opacity, RTL layout and
+scrollable desktop/window surfaces.
+
+This is a browser preview only. Linux remains the host kernel and continues to
+own processes, scheduling, storage, networking and device drivers; the preview
+does not execute terminal commands or claim a native Koronos desktop session.
