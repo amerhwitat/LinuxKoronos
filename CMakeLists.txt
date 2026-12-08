@@ -21,20 +21,14 @@ set_target_properties(koronos-command-runtime PROPERTIES
   OUTPUT_NAME chimera-cmd
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/native-bin")
 target_compile_options(koronos-command-runtime PRIVATE -Wall -Wextra -Werror)
-file(READ "${KORONOS_COMMAND_MANIFEST}" KORONOS_COMMAND_TEXT)
-string(REPLACE "\r\n" "\n" KORONOS_COMMAND_TEXT "${KORONOS_COMMAND_TEXT}")
-string(REPLACE "\n" ";" KORONOS_COMMAND_LIST "${KORONOS_COMMAND_TEXT}")
-foreach(command IN LISTS KORONOS_COMMAND_LIST)
-  string(STRIP "${command}" command)
-  if(command STREQUAL "" OR command MATCHES "^#")
-    continue()
-  endif()
-  add_custom_command(TARGET koronos-command-runtime POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E create_symlink
-      "$<TARGET_FILE_NAME:koronos-command-runtime>"
-      "${CMAKE_CURRENT_BINARY_DIR}/native-bin/${command}"
-    VERBATIM)
-endforeach()
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+add_custom_command(TARGET koronos-command-runtime POST_BUILD
+  COMMAND ${Python3_EXECUTABLE}
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/stage_native_commands.py"
+    --binary "$<TARGET_FILE:koronos-command-runtime>"
+    --manifest "${KORONOS_COMMAND_MANIFEST}"
+    --destdir "${CMAKE_CURRENT_BINARY_DIR}/native-bin"
+  VERBATIM)
 install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/native-bin/" DESTINATION bin USE_SOURCE_PERMISSIONS)
 
 # The GTK shell is an optional Linux-host desktop client. It is not the
