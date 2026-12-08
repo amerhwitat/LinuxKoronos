@@ -15,6 +15,12 @@ bash "$ROOT/tools/build-arabic-font-pack.sh" "$FONT_STAGE"
 (cd "$FONT_STAGE" && sha256sum -c SHA256SUMS)
 cp -a "$FONT_STAGE/." "$STAGE/share/fonts/chimera-ar-en/"
 install -m 0755 "$BIN" "$STAGE/bin/koronos-host"
+if [[ -x "$BUILD_DIR/native-bin/chimera-cmd" ]]; then
+  cp -a "$BUILD_DIR/native-bin/." "$STAGE/bin/"
+fi
+if [[ -x "$BUILD_DIR/koronos-desktop-shell" ]]; then
+  install -m 0755 "$BUILD_DIR/koronos-desktop-shell" "$STAGE/bin/koronos-desktop-shell"
+fi
 install -m 0644 "$ROOT/packaging/voiceconnect-p2p.desktop" "$STAGE/share/applications/voiceconnect-p2p.desktop"
 install -m 0644 "$ROOT/README.md" "$STAGE/share/doc/LinuxKoronos/README.md"
 install -m 0644 "$ROOT/LICENSE" "$STAGE/share/doc/LinuxKoronos/LICENSE"
@@ -28,7 +34,7 @@ Run: ./bin/koronos-host info
 This is an unprivileged Linux-hosted process adapter. Linux remains the kernel.
 It does not boot bare-metal Koronos or install/flash a mobile operating system.
 
-Optional Arabic/English fonts are bundled under share/fonts/chimera-ar-en.
+The optional GTK4 desktop shell is a Linux-host client, not a Koronos-native compositor.\nThe command multicall binaries are Linux-hosted POSIX programs, not Koronos-native ELF executables.\n\nOptional Arabic/English fonts are bundled under share/fonts/chimera-ar-en.
 They are SIL Open Font License 1.1 fonts; verify SHA256SUMS before use.
 For a per-user Linux install, copy the TTF/OTF files to ~/.local/share/fonts
 and run: fc-cache -f ~/.local/share/fonts
