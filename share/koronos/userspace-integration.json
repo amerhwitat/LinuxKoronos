@@ -26,10 +26,18 @@
       "zsh"
     ],
     "other_interpreters": [
+      "awk",
+      "lua",
+      "tclsh",
       "python3",
       "perl",
       "ruby",
-      "node"
+      "node",
+      "php",
+      "Rscript",
+      "sqlite3",
+      "psql",
+      "pwsh"
     ],
     "execution": "delegated to installed Linux host interpreters",
     "bundled_script_runtime": false
