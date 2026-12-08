@@ -29,6 +29,14 @@ add_custom_command(TARGET koronos-command-runtime POST_BUILD
     --manifest "${KORONOS_COMMAND_MANIFEST}"
     --destdir "${CMAKE_CURRENT_BINARY_DIR}/native-bin"
   VERBATIM)
+add_custom_command(TARGET koronos-command-runtime POST_BUILD
+  COMMAND ${Python3_EXECUTABLE}
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/i18n/build_arabic_commands.py"
+    --destdir "${CMAKE_CURRENT_BINARY_DIR}/arabic-stage"
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+    "${CMAKE_CURRENT_BINARY_DIR}/arabic-stage/usr/bin"
+    "${CMAKE_CURRENT_BINARY_DIR}/native-bin"
+  VERBATIM)
 install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/native-bin/" DESTINATION bin USE_SOURCE_PERMISSIONS)
 
 # The GTK shell is an optional Linux-host desktop client. It is not the
@@ -52,6 +60,7 @@ if(BUILD_TESTING)
   set_tests_properties(native-command-echo PROPERTIES PASS_REGULAR_EXPRESSION "Koronos-userspace-ok")
   add_test(NAME native-command-true COMMAND "${CMAKE_CURRENT_BINARY_DIR}/native-bin/true")
   add_test(NAME native-command-false COMMAND "${CMAKE_CURRENT_BINARY_DIR}/native-bin/false")
+  add_test(NAME arabic-command-aliases COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/i18n/build_arabic_commands.py" --destdir "${CMAKE_CURRENT_BINARY_DIR}/arabic-test")
   set_tests_properties(native-command-false PROPERTIES WILL_FAIL TRUE)
   find_program(XVFB_RUN xvfb-run)
   if(GTK4_FOUND AND XVFB_RUN)
