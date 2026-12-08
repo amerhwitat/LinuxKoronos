@@ -35,7 +35,16 @@ jobs:
       - name: Test optional VoiceConnect desktop packaging contract
         run: python3 -m unittest discover -s tests/desktop -p test_voiceconnect_packaging.py -v
       - name: Package Linux runtime
-        run: BUILD_DIR=build bash tools/package-linux.sh
+        run: |
+          set -euo pipefail
+          BUILD_DIR=build bash tools/package-linux.sh
+          package="$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
+          test -n "$package"
+          tar -tzf "$package" | grep -q '/share/koronos/userspace-integration.json'
+          if [[ -x build/koronos-desktop-shell ]]; then
+            tar -tzf "$package" | grep -q '/bin/koronos-desktop-shell'
+            tar -tzf "$package" | grep -q '/share/applications/koronos-desktop-shell.desktop'
+          fi
       - name: Upload LinuxKoronos runtime package
         uses: actions/upload-artifact@v4
         with:
