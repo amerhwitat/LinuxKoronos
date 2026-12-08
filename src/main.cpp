@@ -74,7 +74,8 @@ int main(int argc, char** argv) {
   }
   const std::string cmd(argv[1]);
   if (cmd == "info") return info();
-  if (cmd == "profile") return profile();\n  if (cmd == "capabilities") return capabilities();
+  if (cmd == "profile") return profile();
+  if (cmd == "capabilities") return capabilities();
   if (cmd == "run") return run_command(argc, argv);
   std::cerr << "unknown command: " << cmd << '\n'; return 2;
 }
