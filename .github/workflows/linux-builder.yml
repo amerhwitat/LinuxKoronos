@@ -40,10 +40,11 @@ jobs:
           BUILD_DIR=build bash tools/package-linux.sh
           package="$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
           test -n "$package"
-          tar -tzf "$package" | grep -q '/share/koronos/userspace-integration.json'
+          tar -tzf "$package" > build/package-files.txt
+          grep -q '/share/koronos/userspace-integration.json' build/package-files.txt
           if [[ -x build/koronos-desktop-shell ]]; then
-            tar -tzf "$package" | grep -q '/bin/koronos-desktop-shell'
-            tar -tzf "$package" | grep -q '/share/applications/koronos-desktop-shell.desktop'
+            grep -q '/bin/koronos-desktop-shell' build/package-files.txt
+            grep -q '/share/applications/koronos-desktop-shell.desktop' build/package-files.txt
           fi
       - name: Upload LinuxKoronos runtime package
         uses: actions/upload-artifact@v4
