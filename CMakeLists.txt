@@ -10,6 +10,13 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_executable(koronos-host src/main.cpp)
 target_compile_options(koronos-host PRIVATE -Wall -Wextra -Wpedantic -Werror)
 install(TARGETS koronos-host RUNTIME DESTINATION bin)
+install(PROGRAMS tools/isa/koronos-isa.py DESTINATION bin RENAME koronos-isa)
+install(FILES
+  tools/isa/riscv_codec.py
+  tools/isa/rv32_machine.py
+  tools/isa/rv32-machine-tested-subset.json
+  DESTINATION share/koronos/isa)
+install(DIRECTORY isa/ DESTINATION share/koronos/isa)
 
 # Shared Koronos command implementation. This target is a Linux-hosted POSIX
 # userspace build; it is not a freestanding Koronos ELF or proof of Linux ABI
@@ -61,6 +68,11 @@ if(BUILD_TESTING)
   add_test(NAME native-command-true COMMAND "${CMAKE_CURRENT_BINARY_DIR}/native-bin/true")
   add_test(NAME native-command-false COMMAND "${CMAKE_CURRENT_BINARY_DIR}/native-bin/false")
   add_test(NAME arabic-command-aliases COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/i18n/build_arabic_commands.py" --destdir "${CMAKE_CURRENT_BINARY_DIR}/arabic-test")
+  add_test(NAME isa-catalog-summary COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/isa/koronos-isa.py" catalog)
+  set_tests_properties(isa-catalog-summary PROPERTIES PASS_REGULAR_EXPRESSION "1613")
+  add_test(NAME isa-rv32i-encode COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/isa/koronos-isa.py" encode "ADD x1, x2, x3")
+  set_tests_properties(isa-rv32i-encode PROPERTIES PASS_REGULAR_EXPRESSION "0x003100B3")
+  add_test(NAME isa-python-tests COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests/isa -p test_*.py)
   set_tests_properties(native-command-false PROPERTIES WILL_FAIL TRUE)
   find_program(XVFB_RUN xvfb-run)
   if(GTK4_FOUND AND XVFB_RUN)
