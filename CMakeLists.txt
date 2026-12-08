@@ -21,10 +21,14 @@ set_target_properties(koronos-command-runtime PROPERTIES
   OUTPUT_NAME chimera-cmd
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/native-bin")
 target_compile_options(koronos-command-runtime PRIVATE -Wall -Wextra -Werror)
-file(STRINGS "${KORONOS_COMMAND_MANIFEST}" KORONOS_NATIVE_COMMANDS)
-list(FILTER KORONOS_NATIVE_COMMANDS EXCLUDE REGEX "^[ \\t]*($|#)")
-foreach(command IN LISTS KORONOS_NATIVE_COMMANDS)
+file(READ "${KORONOS_COMMAND_MANIFEST}" KORONOS_COMMAND_TEXT)
+string(REPLACE "\r\n" "\n" KORONOS_COMMAND_TEXT "${KORONOS_COMMAND_TEXT}")
+string(REPLACE "\n" ";" KORONOS_COMMAND_LIST "${KORONOS_COMMAND_TEXT}")
+foreach(command IN LISTS KORONOS_COMMAND_LIST)
   string(STRIP "${command}" command)
+  if(command STREQUAL "" OR command MATCHES "^#")
+    continue()
+  endif()
   add_custom_command(TARGET koronos-command-runtime POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E create_symlink
       "$<TARGET_FILE_NAME:koronos-command-runtime>"
