@@ -28,17 +28,17 @@ int run_program(std::vector<char*> child_argv) {
   if (child_argv.empty() || child_argv.front() == nullptr) return 2;
   child_argv.push_back(nullptr);
   const pid_t pid = fork();
-  if (pid < 0) { std::cerr << "fork: " << std::strerror(errno) << '\\n'; return 1; }
+  if (pid < 0) { std::cerr << "fork: " << std::strerror(errno) << '\n'; return 1; }
   if (pid == 0) {
     execvp(child_argv[0], child_argv.data());
     const int exec_error = errno;
-    std::cerr << "exec " << child_argv[0] << ": " << std::strerror(exec_error) << '\\n';
+    std::cerr << "exec " << child_argv[0] << ": " << std::strerror(exec_error) << '\n';
     _exit(exec_error == ENOENT ? 127 : 126);
   }
   int status = 0;
   while (waitpid(pid, &status, 0) < 0) {
     if (errno == EINTR) continue;
-    std::cerr << "waitpid: " << std::strerror(errno) << '\\n'; return 1;
+    std::cerr << "waitpid: " << std::strerror(errno) << '\n'; return 1;
   }
   if (WIFEXITED(status)) return WEXITSTATUS(status);
   if (WIFSIGNALED(status)) return 128 + WTERMSIG(status);
@@ -46,7 +46,7 @@ int run_program(std::vector<char*> child_argv) {
 }
 int run_command(int argc, char** argv) {
   if (argc < 4 || std::string(argv[2]) != "--") {
-    std::cerr << "usage: koronos-host run -- PROGRAM [ARG ...]\\n"; return 2;
+    std::cerr << "usage: koronos-host run -- PROGRAM [ARG ...]\n"; return 2;
   }
   std::vector<char*> child_argv;
   for (int i = 3; i < argc; ++i) child_argv.push_back(argv[i]);
