@@ -34,6 +34,15 @@ koronos-host run -- /usr/bin/id -u
 
 Install the binary under `~/.local/bin` or `/usr/local/bin`. The Linux package also includes an optional `share/applications/voiceconnect-p2p.desktop` launcher and `voiceconnect-p2p` URI-handler registration for the separately installed VoiceConnect desktop client. The client executable must be installed independently and available as `voiceconnect`; LinuxKoronos does not bundle it or provide WebRTC/media transport. An optional user systemd probe unit is provided at `packaging/systemd/koronos-host-info.service`; it reports host runtime information and is not a long-running init replacement.
 
+## Shared Koronos userspace, commands, ISA and desktop contracts
+
+The package installs machine-readable contracts under `share/koronos`:
+- `userspace-integration.json` describes the shared Linux command, script interpreter, Arabic alias, ISA and target boundaries.
+- `command-provider-policy.json` defines native/provider/host resolution and fail-closed behavior.
+- `desktop-profiles.json` lists Aurora, Marine, FreeXP and FreeWin11 while explicitly marking native compositor support as pending.
+
+`koronos-host capabilities` prints the hosted runtime boundary. Linux commands and scripts execute through the host's installed providers; the complete Chimera command catalogue is not bundled as hundreds of binaries. Arabic aliases and ISA data are source references here, not executable support claims.
+
 ## Architecture and boundaries
 
 ```text
