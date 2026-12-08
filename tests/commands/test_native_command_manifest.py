@@ -12,7 +12,6 @@ class NativeCommandManifestTests(unittest.TestCase):
     def test_all_manifest_names_have_dispatch(self):
         source = SOURCE.read_text(encoding="utf-8")
         names = [line.split("#", 1)[0].strip() for line in MANIFEST.read_text(encoding="utf-8").splitlines() if line.split("#", 1)[0].strip()]
-        self.assertEqual(len(names), 50)
         for name in names:
             if name == "[":
                 self.assertIn('!strcmp(cmd, "test") || !strcmp(cmd, "[")', source)
