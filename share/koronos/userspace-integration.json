@@ -13,7 +13,7 @@
   },
   "linux_command_integration": {
     "catalog_source": "https://github.com/amerhwitat/ChimeraIIOS/blob/main/system/commands/chimera-command-list.json",
-    "linux_bash_names": 301,
+    "linux_bash_names": 300,
     "resolution": "host PATH through execvp; no promise every catalogue command is installed",
     "native_koronos_command_coverage": "not provided by the hosted adapter",
     "option_semantics": "preserve host command semantics; do not translate unsupported options silently"
