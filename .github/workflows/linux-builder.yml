@@ -21,6 +21,11 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Smoke test hosted runtime and process adapter
         run: bash tests/smoke.sh ./build/koronos-host
+      - name: Test ISA catalog and RV32I execution subset
+        run: |
+          python3 -m unittest discover -s tests/isa -p "test_*.py" -v
+          python3 tools/isa/koronos-isa.py catalog
+          test "$(python3 tools/isa/koronos-isa.py encode "ADD x1, x2, x3")" = "0x003100B3"
       - name: Test native command manifest parity
         run: python3 -m unittest discover -s tests/commands -p test_native_command_manifest.py -v
       - name: Test optional VoiceConnect desktop packaging contract
