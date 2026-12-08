@@ -85,7 +85,7 @@ implements the Linux syscall ABI.
 When GTK4 development files are installed, CMake also builds
 `bin/koronos-desktop-shell`, a host GTK4 shell client with Aurora and Marine
 personalities (the source also contains FreeXP and FreeWin11 personalities).
-This is not a Koronos-native compositor. Native desktop acceptance still
+The reviewed UTF-8 Arabic command launcher registry is also staged with the userspace commands. These wrappers invoke allowlisted POSIX commands; they are not native shell built-ins. This is not a Koronos-native compositor. Native desktop acceptance still
 requires a Koronos graphics/display/input backend and a persistent process
 runtime. Browser previews and this Linux-host shell are not substitutes for
 native boot screenshots.
