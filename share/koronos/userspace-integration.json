@@ -1,0 +1,50 @@
+{
+  "schema": "KORONOS-USERSPACE-INTEGRATION-1",
+  "product": "Koronos",
+  "edition": "LinuxKoronos",
+  "runtime_boundary": {
+    "kind": "linux-hosted-adapter",
+    "bare_metal_kernel": false,
+    "process": "Linux fork/execvp with explicit argv; no implicit shell",
+    "filesystem": "Linux host kernel",
+    "network": "Linux host kernel",
+    "device_drivers": "Linux host kernel",
+    "service_manager": "Linux host system manager"
+  },
+  "linux_command_integration": {
+    "catalog_source": "https://github.com/amerhwitat/ChimeraIIOS/blob/main/system/commands/chimera-command-list.json",
+    "linux_bash_names": 301,
+    "resolution": "host PATH through execvp; no promise every catalogue command is installed",
+    "native_koronos_command_coverage": "not provided by the hosted adapter",
+    "option_semantics": "preserve host command semantics; do not translate unsupported options silently"
+  },
+  "scripts": {
+    "shells": ["sh", "bash", "dash", "zsh"],
+    "other_interpreters": ["python3", "perl", "ruby", "node"],
+    "execution": "delegated to installed Linux host interpreters",
+    "bundled_script_runtime": false
+  },
+  "arabic_aliases": {
+    "catalog_source": "https://github.com/amerhwitat/ChimeraIIOS/blob/main/config/i18n/arabic-command-aliases.json",
+    "count": 12,
+    "opt_in": "CHIMERA_ARABIC_COMMANDS=1",
+    "installed_by_this_host_package": false
+  },
+  "isa": {
+    "catalog_source": "https://github.com/amerhwitat/ChimeraIIOS/blob/main/isa/isa_database.json",
+    "architectures": 104,
+    "instruction_forms": 154,
+    "execution_backends": "host compiler/emulator availability only; no complete Koronos ISA execution engine"
+  },
+  "desktops": {
+    "profiles": ["aurora", "marine", "freexp", "freewin11"],
+    "host_preview": "optional GTK/web clients from OctavianOS; not bundled here",
+    "native_compositor": "not implemented",
+    "native_graphics_and_input": "not implemented"
+  },
+  "security": {
+    "privileged_commands_require_explicit_authorization": true,
+    "never_shell_interpolate_user_arguments": true,
+    "never_claim_catalogue_membership_as_executable_support": true
+  }
+}
