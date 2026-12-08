@@ -43,6 +43,12 @@ The package installs machine-readable contracts under `share/koronos`:
 
 `koronos-host capabilities` prints the hosted runtime boundary. Linux commands and scripts execute through the host's installed providers; the complete Chimera command catalogue is not bundled as hundreds of binaries. Arabic aliases and ISA data are source references here, not executable support claims.
 
+## Hosted desktop shell
+
+When GTK4 development files are installed, CMake also builds `koronos-desktop-shell`. It provides Aurora, Marine, FreeXP and FreeWin11 host-GTK shell personalities and launches installed host applications through fixed argument vectors. Missing optional SVGs use the visible text-glyph fallback.
+
+This is a Linux-hosted desktop shell client, not a Koronos-native compositor, DRM/KMS driver, input stack, or native desktop-session acceptance. It is useful for the hosted edition while the freestanding display/process APIs are being implemented.
+
 ## Architecture and boundaries
 
 ```text
