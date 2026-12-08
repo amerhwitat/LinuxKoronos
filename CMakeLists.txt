@@ -1,13 +1,63 @@
 cmake_minimum_required(VERSION 3.20)
-project(LinuxKoronos VERSION 0.1.0 LANGUAGES CXX)
+project(LinuxKoronos VERSION 0.2.0 LANGUAGES C CXX)
 include(CTest)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+
 add_executable(koronos-host src/main.cpp)
 target_compile_options(koronos-host PRIVATE -Wall -Wextra -Wpedantic -Werror)
 install(TARGETS koronos-host RUNTIME DESTINATION bin)
+
+# Shared Koronos command implementation. This target is a Linux-hosted POSIX
+# userspace build; it is not a freestanding Koronos ELF or proof of Linux ABI
+# compatibility inside the Koronos kernel.
+set(KORONOS_COMMAND_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/vendor/koronos/userspace/chimera-cmd.c")
+set(KORONOS_COMMAND_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/vendor/koronos/userspace/native-multicall-commands.txt")
+add_executable(koronos-command-runtime "${KORONOS_COMMAND_SOURCE}")
+set_target_properties(koronos-command-runtime PROPERTIES
+  OUTPUT_NAME chimera-cmd
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/native-bin")
+target_compile_options(koronos-command-runtime PRIVATE -Wall -Wextra -Werror)
+file(STRINGS "${KORONOS_COMMAND_MANIFEST}" KORONOS_NATIVE_COMMANDS)
+list(FILTER KORONOS_NATIVE_COMMANDS EXCLUDE REGEX "^[ \\t]*($|#)")
+foreach(command IN LISTS KORONOS_NATIVE_COMMANDS)
+  string(STRIP "${command}" command)
+  add_custom_command(TARGET koronos-command-runtime POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E create_symlink
+      "$<TARGET_FILE_NAME:koronos-command-runtime>"
+      "${CMAKE_CURRENT_BINARY_DIR}/native-bin/${command}"
+    VERBATIM)
+endforeach()
+install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/native-bin/" DESTINATION bin USE_SOURCE_PERMISSIONS)
+
+# The GTK shell is an optional Linux-host desktop client. It is not the
+# Koronos-native Wayland compositor; the latter still needs native DRM/KMS,
+# input, process, and graphics service backends.
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+  pkg_check_modules(GTK4 QUIET IMPORTED_TARGET gtk4)
+endif()
+if(GTK4_FOUND)
+  add_executable(koronos-desktop-shell desktop/native/chimera-desktop-shell.cpp)
+  target_link_libraries(koronos-desktop-shell PRIVATE PkgConfig::GTK4)
+  target_compile_options(koronos-desktop-shell PRIVATE -Wall -Wextra -Wpedantic)
+  install(TARGETS koronos-desktop-shell RUNTIME DESTINATION bin)
+endif()
+
 if(BUILD_TESTING)
   add_test(NAME host-info COMMAND koronos-host info)
   add_test(NAME host-profile COMMAND koronos-host profile)
+  add_test(NAME native-command-echo COMMAND "${CMAKE_CURRENT_BINARY_DIR}/native-bin/echo" "Koronos-userspace-ok")
+  set_tests_properties(native-command-echo PROPERTIES PASS_REGULAR_EXPRESSION "Koronos-userspace-ok")
+  add_test(NAME native-command-true COMMAND "${CMAKE_CURRENT_BINARY_DIR}/native-bin/true")
+  add_test(NAME native-command-false COMMAND "${CMAKE_CURRENT_BINARY_DIR}/native-bin/false")
+  set_tests_properties(native-command-false PROPERTIES WILL_FAIL TRUE)
+  find_program(XVFB_RUN xvfb-run)
+  if(GTK4_FOUND AND XVFB_RUN)
+    add_test(NAME desktop-aurora-shell-client COMMAND "${XVFB_RUN}" -a $<TARGET_FILE:koronos-desktop-shell> --desktop=aurora --self-test)
+    add_test(NAME desktop-marine-shell-client COMMAND "${XVFB_RUN}" -a $<TARGET_FILE:koronos-desktop-shell> --desktop=marine --self-test)
+  endif()
 endif()
