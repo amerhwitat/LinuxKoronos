@@ -28,7 +28,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 cat > "$tmp/voiceconnect" <<'EOF'
 #!/usr/bin/env bash
-printf 'voiceconnect-arg=<%s>\\n' "$@"
+printf 'voiceconnect-arg=<%s>\n' "$@"
 EOF
 chmod +x "$tmp/voiceconnect"
 out="$(PATH="$tmp:$PATH" "$bin" voiceconnect 'voiceconnect-p2p://peer/test' '--flag with spaces')"
