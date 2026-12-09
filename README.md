@@ -49,19 +49,27 @@ Linux bootloader → Linux kernel → systemd / user session
 
 The current host runtime does not replace Linux's kernel, scheduler, VFS, networking stack, device drivers, or systemd. A future Koronos host ABI/service layer can be added behind this boundary with separately versioned contracts.
 
-### Native Koronos upstream integration boundary
+## Native Koronos upstream integration boundary
 
-The freestanding-kernel implementation continues in [ChimeraIIOS PR #320](https://github.com/amerhwitat/ChimeraIIOS/pull/320), currently on upstream branch `feat/koronos-newc-initramfs-parser-20261119` at `ad15e5ed3fc03236afa39f328019b8f31d8ff223`. That work adds a bounded newc/CRC-newc initramfs parser, an in-memory read-only archive namespace, bounded RAM `/tmp`, target initramfs validation, and a narrow bootstrap file syscall ABI.
+The freestanding kernel and native userspace bootstrap are maintained in
+[ChimeraIIOS](https://github.com/amerhwitat/ChimeraIIOS). The initramfs and
+bootstrap file-ABI work formerly tracked by [PR #320](https://github.com/amerhwitat/ChimeraIIOS/pull/320)
+was merged on 2026-11-25 as
+[3a46e53](https://github.com/amerhwitat/ChimeraIIOS/commit/3a46e53a909b0bda077a60a345d6ce838dbb2671).
+It adds a bounded newc/CRC-newc parser, a read-only in-memory archive namespace,
+bounded RAM `/tmp`, target CPIO validation and a narrow bootstrap file syscall
+ABI. This is a bootstrap foundation, not a general VFS or production process
+supervisor. See [NATIVE_KORONOS_STATUS.md](docs/NATIVE_KORONOS_STATUS.md)
+for the remaining native acceptance gates.
 
-Those components belong to the **freestanding Koronos kernel and native target launcher**. They are not LinuxKoronos host-runtime features and must not be represented as such: this repository delegates filesystem, process, memory, scheduling, and device behavior to the running Linux kernel. Shared command/provider catalogues and versioned host-service contracts may be reconciled here, but importing native-kernel source into this hosted adapter would not implement the corresponding host feature.
+These native-kernel components are not LinuxKoronos host-runtime features:
+this repository continues to delegate filesystem, process, memory, scheduling,
+and device behavior to the running Linux kernel.
 
-The upstream PR remains open and unmerged; this note records the integration boundary, not a claim that the PR's code is already present or tested in this repository.
+## Not yet implemented in this hosted repository
 
-## Not yet implemented
-
-- Freestanding Koronos kernel boot, UEFI/BIOS boot, and native Live/Installer/Recovery init.
-- Production installer disk-writing backend and recovery repair operations.
-- Aurora Glass / Marine Blue native compositor and desktop session.
+- Freestanding native desktop/session services, general VFS, persistent storage, full process supervision and installer/recovery transactions (tracked upstream in ChimeraIIOS).
+- Aurora Glass / Marine Blue native compositor and desktop session in this Linux-hosted runtime.
 - Android/mobile OS image, device-specific signed boot bundles, and phone flashing.
 - Full command/ISA provider catalogue, compatibility emulators, or multi-architecture bare-metal boot.
 
