@@ -157,7 +157,11 @@ class MaintenanceApp(tk.Tk):
         if not openssl: raise ValueError("OpenSSL is required for signature verification.")
         code, out = run([openssl, "dgst", "-sha256", "-verify", str(key), "-signature", str(sig), str(image)])
         if code != 0 or "Verified OK" not in out: raise ValueError(f"OEM signature verification failed: {out}")
-        digest = hashlib.sha256(image.read_bytes()).hexdigest()
+        hasher = hashlib.sha256()
+        with image.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                hasher.update(chunk)
+        digest = hasher.hexdigest()
         self.events.put(f"Signature verified. SHA-256: {digest}")
         return image, product
 
