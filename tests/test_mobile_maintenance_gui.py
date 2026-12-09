@@ -15,7 +15,7 @@ class MobileMaintenanceSafetyTests(unittest.TestCase):
 
     def test_requires_signature_and_oem_key(self):
         self.assertIn('"dgst", "-sha256", "-verify"', self.text)
-        self.assertIn('"signature"', self.text)
+        self.assertIn('"-signature"', self.text)
 
     def test_requires_exact_product_and_unlocked_state(self):
         self.assertIn('"getvar", "product"', self.text)
