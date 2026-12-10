@@ -37,6 +37,9 @@ test('profile-specific taskbars and mobile layout exist', () => {
 
 test('single, double and triple clicks have distinct actions', () => {
   assert.match(js, /clickCount>=3/);
+  assert.match(js, /linuxkoronos\.desktop\.doubleClickMs/);
+  assert.match(js, /function clickInterval\(\)[\s\S]{0,220}150[\s\S]{0,100}1000/);
+  assert.match(js, /clickTimer=setTimeout\([\s\S]{0,260}clickInterval\(\)/);
   assert.match(js, /clickCount===2/);
   assert.match(js, /showProperties\(node\)/);
   assert.match(js, /openApp\(node\.dataset\.app\)/);
