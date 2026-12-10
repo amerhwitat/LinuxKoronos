@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import threading
 import tkinter as tk
+from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
@@ -62,6 +63,8 @@ class MaintenanceApp(tk.Tk):
         self.log.pack(fill="both", expand=True, pady=10)
         backup = ttk.LabelFrame(root, text="User-accessible backup", padding=10); backup.pack(fill="x", pady=5)
         ttk.Button(backup, text="Back up shared storage", command=self.backup_storage).pack(side="left")
+        ttk.Button(backup, text="Back up installed apps (APK + inventory)", command=self.backup_apps).pack(side="left", padx=6)
+        ttk.Button(backup, text="Restore APKs", command=self.restore_apps).pack(side="left", padx=6)
         ttk.Label(backup, text="Export Contacts to .vcf in the Contacts app before upgrading; private app data is not copied.").pack(side="left", padx=10)
         fw = ttk.LabelFrame(root, text="OEM-authorized image verification and flash", padding=10); fw.pack(fill="x", pady=5)
         self._file_row(fw, "Image", self.image, self.pick_image)
@@ -141,6 +144,104 @@ class MaintenanceApp(tk.Tk):
                 code, out = run([ADB, "-s", serial, "pull", f"/sdcard/{folder}", str(target / folder)], 180)
                 self.events.put(f"{folder}: {'copied' if code == 0 else out}")
             self.events.put(f"Shared-storage backup finished: {target}. Contacts must be exported separately as VCF.")
+        self.background(work)
+
+    def backup_apps(self) -> None:
+        """Back up third-party APK splits and an inventory; never claim app-private data."""
+        try:
+            mode, serial = self.selected_serial()
+        except Exception as e:
+            messagebox.showerror("App backup", str(e)); return
+        if mode != "ADB":
+            messagebox.showerror("App backup", "Boot Android normally and authorize ADB first."); return
+        dest = filedialog.askdirectory(title="Choose app backup destination")
+        if not dest: return
+
+        def work():
+            try:
+                root = Path(dest) / f"koronos-app-backup-{serial}"
+                apk_root = root / "apks"
+                apk_root.mkdir(parents=True, exist_ok=True)
+                code, output = run([ADB, "-s", serial, "shell", "pm", "list", "packages", "-3"])
+                if code != 0:
+                    raise RuntimeError(f"Could not enumerate user-installed packages: {output}")
+                packages = sorted({line.strip().removeprefix("package:") for line in output.splitlines()
+                                   if line.strip().startswith("package:")})
+                entries = []
+                for package in packages:
+                    safe_package = re.sub(r"[^A-Za-z0-9._-]", "_", package)
+                    package_dir = apk_root / safe_package
+                    package_dir.mkdir(parents=True, exist_ok=True)
+                    code, paths = run([ADB, "-s", serial, "shell", "pm", "path", package])
+                    remote_paths = [line.split(":", 1)[1].strip() for line in paths.splitlines()
+                                    if line.strip().startswith("package:")]
+                    saved = []
+                    errors = []
+                    if code == 0:
+                        for index, remote in enumerate(remote_paths):
+                            filename = Path(remote).name or f"split-{index}.apk"
+                            target = package_dir / filename
+                            rc, result = run([ADB, "-s", serial, "pull", remote, str(target)], 300)
+                            if rc == 0 and target.is_file():
+                                saved.append(str(target.relative_to(root)).replace("\\", "/"))
+                            else:
+                                errors.append(result or f"pull failed: {remote}")
+                    else:
+                        errors.append(paths)
+                    entries.append({"package": package, "apk_files": saved,
+                                    "status": "complete" if saved and not errors else "partial" if saved else "failed",
+                                    "errors": errors})
+                    self.events.put(f"{package}: saved {len(saved)} APK file(s)")
+                manifest = {
+                    "schema": "KORONOS-ANDROID-APP-BACKUP-1",
+                    "created_utc": datetime.now(timezone.utc).isoformat(),
+                    "source_device_serial": serial,
+                    "scope": "third-party APK packages and package inventory only; app-private data is not included",
+                    "packages": entries
+                }
+                (root / "app-inventory.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+                self.events.put(f"App APK backup complete: {root}. Private app data is not included.")
+            except Exception as e:
+                self.events.put(f"App backup failed: {e}")
+        self.background(work)
+
+    def restore_apps(self) -> None:
+        """Reinstall backed-up APKs without claiming restoration of private app data."""
+        try:
+            mode, serial = self.selected_serial()
+        except Exception as e:
+            messagebox.showerror("Restore apps", str(e)); return
+        if mode != "ADB":
+            messagebox.showerror("Restore apps", "Boot Android normally and authorize ADB first."); return
+        selected = filedialog.askdirectory(title="Select a Koronos app backup folder")
+        if not selected: return
+        root = Path(selected).resolve()
+        manifest_path = root / "app-inventory.json"
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if manifest.get("schema") != "KORONOS-ANDROID-APP-BACKUP-1":
+                raise ValueError("Unsupported app backup manifest")
+        except Exception as e:
+            messagebox.showerror("Restore apps", f"Invalid backup: {e}"); return
+        if not messagebox.askyesno("Restore apps", "Reinstall backed-up third-party APKs? App-private data and login sessions are not restored. Continue?"):
+            return
+
+        def work():
+            for item in manifest.get("packages", []):
+                apk_paths = []
+                for relative in item.get("apk_files", []):
+                    candidate = (root / relative).resolve()
+                    if root not in candidate.parents or not candidate.is_file() or candidate.suffix.lower() != ".apk":
+                        self.events.put(f"{item.get('package', '?')}: unsafe or missing APK path; skipped")
+                        apk_paths = []
+                        break
+                    apk_paths.append(str(candidate))
+                if not apk_paths:
+                    continue
+                command = [ADB, "-s", serial, "install", "-r", apk_paths[0]] if len(apk_paths) == 1 else [ADB, "-s", serial, "install-multiple", "-r", *apk_paths]
+                code, output = run(command, 300)
+                self.events.put(f"{item.get('package', '?')}: {'installed' if code == 0 else 'failed'} — {output}")
+            self.events.put("APK restore pass finished. Re-import exported contacts VCF in the Contacts app; private app data is not restored.")
         self.background(work)
 
     def pick_image(self): self.image.set(filedialog.askopenfilename(filetypes=[("Android images", "*.img"), ("All files", "*.*")]))
