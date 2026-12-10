@@ -63,6 +63,7 @@ class MaintenanceApp(tk.Tk):
         self.log.pack(fill="both", expand=True, pady=10)
         backup = ttk.LabelFrame(root, text="User-accessible backup", padding=10); backup.pack(fill="x", pady=5)
         ttk.Button(backup, text="Back up shared storage", command=self.backup_storage).pack(side="left")
+        ttk.Button(backup, text="Restore shared storage", command=self.restore_storage).pack(side="left", padx=6)
         ttk.Button(backup, text="Back up installed apps (APK + inventory)", command=self.backup_apps).pack(side="left", padx=6)
         ttk.Button(backup, text="Restore APKs", command=self.restore_apps).pack(side="left", padx=6)
         ttk.Label(backup, text="Export Contacts to .vcf in the Contacts app before upgrading; private app data is not copied.").pack(side="left", padx=10)
@@ -144,6 +145,38 @@ class MaintenanceApp(tk.Tk):
                 code, out = run([ADB, "-s", serial, "pull", f"/sdcard/{folder}", str(target / folder)], 180)
                 self.events.put(f"{folder}: {'copied' if code == 0 else out}")
             self.events.put(f"Shared-storage backup finished: {target}. Contacts must be exported separately as VCF.")
+        self.background(work)
+
+    def restore_storage(self) -> None:
+        """Restore selected shared folders without deleting other device files."""
+        try:
+            mode, serial = self.selected_serial()
+        except Exception as e:
+            messagebox.showerror("Storage restore", str(e)); return
+        if mode != "ADB":
+            messagebox.showerror("Storage restore", "Boot Android normally and authorize ADB first."); return
+        selected = filedialog.askdirectory(title="Select a Koronos shared-storage backup folder")
+        if not selected: return
+        root = Path(selected).resolve()
+        manifest_path = root / "backup-manifest.json"
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if manifest.get("schema") != "KORONOS-ANDROID-SHARED-BACKUP-1":
+                raise ValueError("Unsupported shared-storage backup manifest")
+        except Exception as e:
+            messagebox.showerror("Storage restore", f"Invalid backup: {e}"); return
+        if not messagebox.askyesno("Restore shared storage", "Copy backed-up folders to /sdcard? Same-named files may be overwritten; other files are not deleted. Import Contacts VCF manually afterward. Continue?"):
+            return
+        allowed = ("DCIM", "Pictures", "Movies", "Music", "Documents", "Download")
+        def work():
+            for folder in allowed:
+                meta = manifest.get("folders", {}).get(folder, {})
+                source = (root / folder).resolve()
+                if meta.get("status") != "copied" or root not in source.parents or not source.is_dir():
+                    continue
+                code, output = run([ADB, "-s", serial, "push", str(source), f"/sdcard/{folder}"], 300)
+                self.events.put(f"{folder}: {'restored' if code == 0 else 'failed'} — {output}")
+            self.events.put("Shared-storage restore pass finished. Import Contacts VCF manually in the Contacts app.")
         self.background(work)
 
     def backup_apps(self) -> None:
