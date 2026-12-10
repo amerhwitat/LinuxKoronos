@@ -39,6 +39,9 @@ test('single, double and triple clicks have distinct actions', () => {
   assert.match(js, /clickCount>=3/);
   assert.match(js, /linuxkoronos\.desktop\.doubleClickMs/);
   assert.match(js, /function clickInterval\(\)[\s\S]{0,220}150[\s\S]{0,100}1000/);
+  assert.match(js, /linuxkoronos\.desktop\.doubleClickDistancePx/);
+  assert.match(js, /function clickDistance\(\)[\s\S]{0,180}2[\s\S]{0,100}16/);
+  assert.match(js, /lastClickPoint[\s\S]{0,240}clickDistance\(\)/);
   assert.match(js, /clickTimer=setTimeout\([\s\S]{0,260}clickInterval\(\)/);
   assert.match(js, /clickCount===2/);
   assert.match(js, /showProperties\(node\)/);
