@@ -10,7 +10,7 @@ class VoiceConnectDesktopPackagingContract(unittest.TestCase):
     def test_desktop_entry_launches_optional_client_and_registers_scheme(self):
         data = DESKTOP.read_text(encoding="utf-8")
         self.assertIn("TryExec=voiceconnect", data)
-        self.assertIn("Exec=voiceconnect %u", data)
+        self.assertIn("Exec=koronos-host voiceconnect %u", data)
         self.assertIn("x-scheme-handler/voiceconnect-p2p;", data)
         self.assertIn("Terminal=false", data)
 

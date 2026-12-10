@@ -22,4 +22,16 @@ set +e
 rc=$?
 set -e
 [[ "$rc" -eq 127 ]]
+# The desktop integration must forward URI arguments through the host adapter
+# without invoking a shell or altering the argument boundaries.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+cat > "$tmp/voiceconnect" <<'EOF'
+#!/usr/bin/env bash
+printf 'voiceconnect-arg=<%s>\n' "$@"
+EOF
+chmod +x "$tmp/voiceconnect"
+out="$(PATH="$tmp:$PATH" "$bin" voiceconnect 'voiceconnect-p2p://peer/test' '--flag with spaces')"
+grep -q 'voiceconnect-arg=<voiceconnect-p2p://peer/test>' <<<"$out"
+grep -q 'voiceconnect-arg=<--flag with spaces>' <<<"$out"
 echo "LinuxKoronos hosted runtime smoke tests passed"
