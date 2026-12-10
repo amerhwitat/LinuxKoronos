@@ -11,12 +11,18 @@
     const value = Number(localStorage.getItem(clickIntervalKey));
     return Number.isFinite(value) && value >= 150 && value <= 1000 ? value : 280;
   }
+  const clickDistanceKey = "linuxkoronos.desktop.doubleClickDistancePx";
+  function clickDistance() {
+    const value = Number(localStorage.getItem(clickDistanceKey));
+    return Number.isFinite(value) && value >= 2 && value <= 16 ? value : 6;
+  }
   const labels = {chimera:"ChimeraIIOS",octavian:"OctavianOS",aurora:"Aurora",koronos:"Koronos",nova:"Nova",mobile:"Mobile OS"};
   const sizes = {large:92,medium:56,small:32};
   let iconSize = Number(localStorage.getItem(sizeKey)) || sizes.medium;
   let selected = null;
   let clickTimer = null;
   let clickCount = 0;
+  let lastClickPoint = null;
   let zIndex = 10;
 
   function setProfile(id) {
@@ -105,10 +111,13 @@
     shortcuts.forEach(node=>{
       node.addEventListener("click",event=>{
         event.stopPropagation();
+        const point = {x:event.clientX,y:event.clientY};
+        if(lastClickPoint && Math.hypot(point.x-lastClickPoint.x,point.y-lastClickPoint.y)>clickDistance()) clickCount=0;
+        lastClickPoint=point;
         clickCount++;
         if(clickTimer) clearTimeout(clickTimer);
         if(clickCount>=3){
-          clickCount=0;clickTimer=null;selectShortcut(node);showProperties(node);return;
+          clickCount=0;clickTimer=null;lastClickPoint=null;selectShortcut(node);showProperties(node);return;
         }
         clickTimer=setTimeout(()=>{
           if(clickCount===1) selectShortcut(node);
