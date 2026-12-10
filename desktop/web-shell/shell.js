@@ -6,6 +6,11 @@
   const profileKey = "linuxkoronos.desktop.profile";
   const sizeKey = "linuxkoronos.desktop.iconSize";
   const wallpaperKey = "linuxkoronos.desktop.wallpaper";
+  const clickIntervalKey = "linuxkoronos.desktop.doubleClickMs";
+  function clickInterval() {
+    const value = Number(localStorage.getItem(clickIntervalKey));
+    return Number.isFinite(value) && value >= 150 && value <= 1000 ? value : 280;
+  }
   const labels = {chimera:"ChimeraIIOS",octavian:"OctavianOS",aurora:"Aurora",koronos:"Koronos",nova:"Nova",mobile:"Mobile OS"};
   const sizes = {large:92,medium:56,small:32};
   let iconSize = Number(localStorage.getItem(sizeKey)) || sizes.medium;
@@ -109,7 +114,7 @@
           if(clickCount===1) selectShortcut(node);
           else if(clickCount===2){selectShortcut(node);openApp(node.dataset.app);}
           clickCount=0;clickTimer=null;
-        },280);
+        },clickInterval());
       });
       node.addEventListener("dblclick",event=>event.preventDefault());
       node.addEventListener("contextmenu",event=>{
