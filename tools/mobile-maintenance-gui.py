@@ -199,7 +199,7 @@ class MaintenanceApp(tk.Tk):
                     "scope": "third-party APK packages and package inventory only; app-private data is not included",
                     "packages": entries
                 }
-                (root / "app-inventory.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+                (root / "app-inventory.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
                 self.events.put(f"App APK backup complete: {root}. Private app data is not included.")
             except Exception as e:
                 self.events.put(f"App backup failed: {e}")
