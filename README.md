@@ -70,3 +70,22 @@ A successful Linux-hosted build validates only this Linux process runtime. It is
 ## Cross-platform command and userspace mapping
 
 See [COMMAND_AND_USERSPACE_MAPPING.md](docs/COMMAND_AND_USERSPACE_MAPPING.md) for the Linux/POSIX, BSD, macOS, Windows CMD and PowerShell command reference, the Linux-userspace-to-Koronos layer map, evidence gates, and the hosted-runtime boundary.
+
+
+## Shared Koronos userspace and desktop sources
+
+This repository now builds the shared 50-entry Koronos/Chimera native multicall
+command source as a **Linux-hosted POSIX program**. The command names are
+symlinks to `bin/chimera-cmd`; the authoritative list is
+`vendor/koronos/userspace/native-multicall-commands.txt`. CMake tests verify
+the command dispatcher and representative commands. These host binaries are
+not freestanding Koronos ELF programs and do not prove that the Koronos kernel
+implements the Linux syscall ABI.
+
+When GTK4 development files are installed, CMake also builds
+`bin/koronos-desktop-shell`, a host GTK4 shell client with Aurora and Marine
+personalities (the source also contains FreeXP and FreeWin11 personalities).
+The reviewed UTF-8 Arabic command launcher registry is also staged with the userspace commands. These wrappers invoke allowlisted POSIX commands; they are not native shell built-ins. This is not a Koronos-native compositor. Native desktop acceptance still
+requires a Koronos graphics/display/input backend and a persistent process
+runtime. Browser previews and this Linux-host shell are not substitutes for
+native boot screenshots.
