@@ -40,3 +40,5 @@ class MobileMaintenanceSafetyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+# Regression coverage: app/contacts backup is explicit and APK-only restore never claims private-data migration.
