@@ -2,7 +2,11 @@
 set -euo pipefail
 bin="${1:-./build/koronos-host}"
 test -x "$bin"
-"$bin" --help >/dev/null
+help="$("$bin" --help)"
+grep -q 'netdiag' <<<"$help"
+grep -q 'web-search' <<<"$help"
+grep -q 'network-settings' <<<"$help"
+grep -q 'vpn-settings' <<<"$help"
 info="$("$bin" info)"
 grep -q '^kernel=Linux ' <<<"$info"
 grep -q '^execution=unprivileged-linux-process$' <<<"$info"

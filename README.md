@@ -8,6 +8,8 @@ LinuxKoronos is a hosted Koronos runtime for Linux builders and Linux workstatio
 - **Host profile:** explicitly identifies host-managed services and states that bare-metal kernel execution is not active.
 - **Process adapter:** starts a named executable with an explicit argument vector using `fork(2)` and `execvp(3)`; it does not invoke a shell.
 - **Exit propagation:** waits for the child, retries interrupted waits, and propagates exit status or signal-derived status.
+- **Read-only network diagnostics:** DNS resolution and HTTPS checks against independent endpoints; optional public-IP/ISP lookup only with `--public-ip`.
+- **Browser/settings launchers:** opens web search, the desktop network panel, and VPN/network settings where the Linux desktop provides supported launchers.
 - **Unprivileged by default:** no sudo, raw-device writes, filesystem mounts, bootloader changes, or implicit device permissions.
 
 ## Build and test
@@ -30,9 +32,14 @@ The Linux builder workflow uses Ubuntu 24.04, warnings-as-errors, CTest, process
 koronos-host info
 koronos-host profile
 koronos-host run -- /usr/bin/id -u
+koronos-host web-search Linux networking documentation
+koronos-host network-settings
+koronos-host vpn-settings
+koronos-host netdiag
+koronos-host netdiag --public-ip
 ```
 
-Install the binary under `~/.local/bin` or `/usr/local/bin`. The Linux package also includes an optional `share/applications/voiceconnect-p2p.desktop` launcher and `voiceconnect-p2p` URI-handler registration for the separately installed VoiceConnect desktop client. The client executable must be installed independently and available as `voiceconnect`; LinuxKoronos does not bundle it or provide WebRTC/media transport. An optional user systemd probe unit is provided at `packaging/systemd/koronos-host-info.service`; it reports host runtime information and is not a long-running init replacement.
+`netdiag` checks DNS and two HTTPS endpoints, and reports whether standard proxy environment variables are present without exposing their values. `--public-ip` explicitly contacts ipinfo.io and prints its returned IP/ASN metadata; this shares the public IP with that provider. A failed endpoint alone does not establish ISP blocking. VPN settings are opened for the user to configure; the command does not create VPN profiles or change routing. `web-search` opens DuckDuckGo in the default browser. These launchers require an appropriate desktop session and `xdg-open` / GNOME Network settings where applicable.\n\nInstall the binary under `~/.local/bin` or `/usr/local/bin`. The Linux package also includes an optional `share/applications/voiceconnect-p2p.desktop` launcher and `voiceconnect-p2p` URI-handler registration for the separately installed VoiceConnect desktop client. The client executable must be installed independently and available as `voiceconnect`; LinuxKoronos does not bundle it or provide WebRTC/media transport. An optional user systemd probe unit is provided at `packaging/systemd/koronos-host-info.service`; it reports host runtime information and is not a long-running init replacement.
 
 ## Architecture and boundaries
 
