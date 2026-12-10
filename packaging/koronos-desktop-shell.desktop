@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Koronos Desktop Shell
+Comment=Hosted Aurora, Marine, FreeXP and FreeWin11 desktop preview
+Exec=koronos-desktop-shell --desktop=aurora
+Icon=applications-desktop
+Terminal=false
+Categories=System;Utility;

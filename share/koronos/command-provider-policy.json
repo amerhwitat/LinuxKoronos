@@ -1,0 +1,21 @@
+{
+  "schema": "KORONOS-COMMAND-PROVIDER-POLICY-1",
+  "resolution_order": [
+    "Koronos-native command with passing target conformance",
+    "licensed source-built provider for the target architecture",
+    "explicitly installed ABI-compatible foreign runtime",
+    "documented host adapter",
+    "fail closed with command-not-found or unsupported-option"
+  ],
+  "source_catalogues": {
+    "linux": "ChimeraIIOS system/commands/chimera-command-list.json",
+    "isa": "ChimeraIIOS isa/isa_database.json",
+    "arabic_aliases": "ChimeraIIOS config/i18n/arabic-command-aliases.json"
+  },
+  "security": {
+    "never_execute_unknown_isa_bytes": true,
+    "never_shell_interpolate_user_arguments": true,
+    "privileged_commands_require_capability": true,
+    "catalogue_presence_does_not_imply_runtime_support": true
+  }
+}

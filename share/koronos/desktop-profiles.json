@@ -1,0 +1,10 @@
+{
+  "schema": "KORONOS-DESKTOP-PROFILE-MATRIX-1",
+  "profiles": [
+    {"id":"aurora","name":"Aurora Wayland Glass","host_preview":"GTK/web prototype","native_status":"compositor-and-kernel-display-API-pending"},
+    {"id":"marine","name":"Marine Blue","host_preview":"GTK/web prototype","native_status":"compositor-and-kernel-display-API-pending"},
+    {"id":"freexp","name":"FreeXP Classic","host_preview":"GTK prototype","native_status":"compositor-and-kernel-display-API-pending"},
+    {"id":"freewin11","name":"FreeWin11","host_preview":"GTK prototype","native_status":"compositor-and-kernel-display-API-pending"}
+  ],
+  "policy":"A host preview is not a native Koronos desktop session."
+}

@@ -23,6 +23,25 @@ int profile() {
             << "bare_metal_kernel=false\n";
   return 0;
 }
+int capabilities() {
+  std::cout
+    << "{\n"
+    << "  \"schema\": \"KORONOS-HOST-CAPABILITIES-1\",\n"
+    << "  \"runtime\": \"linux-hosted\",\n"
+    << "  \"bare_metal_kernel\": false,\n"
+    << "  \"process\": \"fork+execvp; explicit argv; no shell interpolation\",\n"
+    << "  \"filesystem\": \"Linux host kernel\",\n"
+    << "  \"network\": \"Linux host kernel\",\n"
+    << "  \"device_drivers\": \"Linux host kernel\",\n"
+    << "  \"linux_command_catalogue_count\": 301,\n"
+    << "  \"command_resolution\": \"host PATH; installation is not guaranteed\",\n"
+    << "  \"arabic_aliases\": \"source catalogue only; not installed by this host package\",\n"
+    << "  \"isa_execution\": \"host toolchain/provider required; no complete Koronos engine\",\n"
+    << "  \"desktop_profiles\": [\"aurora\", \"marine\", \"freexp\", \"freewin11\"],\n"
+    << "  \"native_compositor\": false\n"
+    << "}\n";
+  return 0;
+}
 int run_command(int argc, char** argv) {
   if (argc < 4 || std::string(argv[2]) != "--") {
     std::cerr << "usage: koronos-host run -- PROGRAM [ARG ...]\n"; return 2;
@@ -50,12 +69,13 @@ int run_command(int argc, char** argv) {
 }
 int main(int argc, char** argv) {
   if (argc < 2 || std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h") {
-    std::cout << "usage: koronos-host {info|profile|run -- PROGRAM [ARG ...]}\n";
+    std::cout << "usage: koronos-host {info|profile|capabilities|run -- PROGRAM [ARG ...]}\n";
     return argc < 2 ? 2 : 0;
   }
   const std::string cmd(argv[1]);
   if (cmd == "info") return info();
   if (cmd == "profile") return profile();
+  if (cmd == "capabilities") return capabilities();
   if (cmd == "run") return run_command(argc, argv);
   std::cerr << "unknown command: " << cmd << '\n'; return 2;
 }
