@@ -24,6 +24,14 @@ class MobileMaintenanceSafetyTests(unittest.TestCase):
     def test_requires_typed_confirmation(self):
         self.assertIn('self.confirmation.get() != "FLASH"', self.text)
 
+    def test_app_backup_inventories_and_restores_user_apks_only(self):
+        self.assertIn('"pm", "list", "packages", "-3"', self.text)
+        self.assertIn('"pm", "path", package', self.text)
+        self.assertIn('"KORONOS-ANDROID-APP-BACKUP-1"', self.text)
+        self.assertIn('"install-multiple"', self.text)
+        self.assertIn('app-private data is not included', self.text)
+        self.assertIn('candidate.parents', self.text)
+
     def test_never_invokes_unlock_or_verified_boot_bypass(self):
         self.assertNotIn('"flashing", "unlock"', self.text)
         self.assertNotIn('"oem", "unlock"', self.text)
