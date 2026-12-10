@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+# The signaling relay runs as Debian's unprivileged nobody:nogroup account.
+# Keep the relay payload root-owned and world-readable, never world-writable.
+if [ -d /usr/lib/chimera/signaling ]; then
+  chown -R root:root /usr/lib/chimera/signaling
+  chmod 0755 /usr/lib/chimera/signaling
+  chmod -R a+rX /usr/lib/chimera/signaling
+fi

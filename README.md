@@ -9,6 +9,7 @@ LinuxKoronos is a hosted Koronos runtime for Linux builders and Linux workstatio
 - **Process adapter:** starts a named executable with an explicit argument vector using `fork(2)` and `execvp(3)`; it does not invoke a shell.
 - **Exit propagation:** waits for the child, retries interrupted waits, and propagates exit status or signal-derived status.
 - **Unprivileged by default:** no sudo, raw-device writes, filesystem mounts, bootloader changes, or implicit device permissions.
+- **Arabic/English profile catalogue:** `share/chimera/i18n/arabic-english-session.conf` documents an opt-in `en_US.UTF-8` host session, `us,ara` layout pair, `Super+Space` switching convention and RTL/LTR behavior. `share/chimera/fonts/font-packages.json` catalogs redistributable font families and license provenance. Linux still loads the fonts/input-method packages; this hosted adapter does not install a desktop font stack itself.
 
 ## Build and test
 
@@ -66,6 +67,14 @@ The upstream PR remains open and unmerged; this note records the integration bou
 - Full command/ISA provider catalogue, compatibility emulators, or multi-architecture bare-metal boot.
 
 A successful Linux-hosted build validates only this Linux process runtime. It is not evidence that the separate ChimeraIIOS ISO or a phone-flashable image has passed its own runtime acceptance gates.
+
+## Trusted node fabric (host-side)
+
+The optional mutual-TLS node-fabric service is packaged under `share/chimera/` and documented in [NODE_FABRIC_HOST_ADAPTER.md](docs/NODE_FABRIC_HOST_ADAPTER.md). It supports explicit peer approval, independent model-information consent, topology maps and JSON knowledge exchange. This uses Linux networking and is not a native Koronos NIC driver or network stack.
+
+## Kali tools catalogue
+
+Official Kali tools and package-group links, plus the package provenance, licence, architecture and authorized-lab safety contract, are documented in [KALI_TOOLS_CATALOG.md](docs/KALI_TOOLS_CATALOG.md). The catalogue is not a claim that Kali packages run natively on Koronos.
 
 ## Cross-platform command and userspace mapping
 

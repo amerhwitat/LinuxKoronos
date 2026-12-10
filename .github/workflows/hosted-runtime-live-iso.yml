@@ -8,7 +8,42 @@ on:
       - "include/**"
       - "CMakeLists.txt"
       - "tests/**"
+      - "drivers/driver_rollback.py"
+      - "services/server-stack/**"
+      - "rootfs/usr/lib/chimera/server-stack/**"
+      - "rootfs/usr/bin/chimera-server-stack"
+      - "apps/mail-clients.json"
+      - "tools/mail/**"
+      - "desktop/applications/**"
+      - "desktop/web-shell/**"
+      - "config/fonts/**"
+      - "config/locales/**"
+      - "tests/mail/**"
+      - "rootfs/usr/bin/koronos-mail"
+      - "rootfs/usr/share/chimera/mail/**"
+      - "rootfs/usr/share/chimera/desktop/**"
+      - "rootfs/usr/share/chimera/appcenter/**"
+      - "rootfs/usr/share/applications/*mail*.desktop"
+      - "services/server-stack/**"
+      - "rootfs/usr/lib/chimera/server-stack/**"
       - "tools/package-linux.sh"
+      - "packaging/systemd/chimera-live-mounts.service"
+      - "tools/network/chimera-netctl.sh"
+      - "tools/network/chimera-udhcpc-script.sh"
+      - "tools/network/signaling-server.mjs"
+      - "tools/network/package.json"
+      - "services/network/**"
+      - "config/package-lists/linuxkoronos-network.list.chroot"
+      - "config/hooks/live/0100-chimera-signaling-user.hook.chroot"
+      - "tools/storage/chimera-live-mounts.sh"
+      - "tools/storage/chimera-live-mounts-watch.sh"
+      - "packaging/systemd/chimera-live-mounts-watch.service"
+      - "tests/network/test_live_network_mounts_contract.py"
+      - "desktop/web-shell/voiceconnect-p2p.js"
+      - "desktop/applications/chimera-network-manager.desktop"
+      - "config/package-lists/linuxkoronos-network.list.chroot"
+      - "tools/network/chimera-netctl.sh"
+      - "tools/storage/chimera-live-mounts.sh"
       - ".github/workflows/hosted-runtime-live-iso.yml"
   push:
     branches: [main]
@@ -17,6 +52,9 @@ on:
       - "include/**"
       - "CMakeLists.txt"
       - "tests/**"
+      - "services/server-stack/**"
+      - "rootfs/usr/lib/chimera/server-stack/**"
+      - "rootfs/usr/bin/chimera-server-stack"
       - "tools/package-linux.sh"
       - ".github/workflows/hosted-runtime-live-iso.yml"
 
@@ -81,14 +119,71 @@ jobs:
 
       - name: Build and test the Linux-hosted Koronos runtime
         run: |
+          python3 -m unittest discover -s tests/server-stack -p 'test_*.py' -v
+          python3 -m unittest discover -s tests/mail -p 'test_*.py' -v
+          python3 -m json.tool apps/mail-clients.json >/dev/null
+          python3 -m json.tool desktop/applications/w2k-shell-icon-map.json >/dev/null
+          bash -n tools/mail/koronos-mail
+          python3 -m unittest discover -s tests/driver_rollback -p 'test_*.py' -v
+          python3 -m json.tool rootfs/usr/lib/chimera/server-stack/server-profiles.json >/dev/null
+          bash -n rootfs/usr/lib/chimera/server-stack/chimera-server-stack
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
           cmake --build build --parallel 2
           ctest --test-dir build --output-on-failure
           bash tests/smoke.sh ./build/koronos-host
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Prepare Debian live image with the hosted runtime
         run: |
           set -euo pipefail
+          install -D -m 0644 rootfs/usr/lib/chimera/server-stack/server-profiles.json config/includes.chroot/usr/lib/chimera/server-stack/server-profiles.json
+          install -D -m 0755 rootfs/usr/lib/chimera/server-stack/chimera-server-stack config/includes.chroot/usr/lib/chimera/server-stack/chimera-server-stack
+          install -D -m 0755 rootfs/usr/bin/chimera-server-stack config/includes.chroot/usr/bin/chimera-server-stack
+          mkdir -p config/includes.chroot/usr/share/chimera/server-stack/examples
+          cp -a rootfs/usr/share/chimera/server-stack/examples/. config/includes.chroot/usr/share/chimera/server-stack/examples/
+          install -D -m 0755 rootfs/usr/bin/koronos-mail config/includes.chroot/usr/bin/koronos-mail
+          install -D -m 0644 rootfs/usr/share/chimera/mail/mail-clients.json config/includes.chroot/usr/share/chimera/mail/mail-clients.json
+          install -D -m 0644 rootfs/usr/share/chimera/desktop/w2k-shell-icon-map.json config/includes.chroot/usr/share/chimera/desktop/w2k-shell-icon-map.json
+          install -D -m 0644 rootfs/usr/share/chimera/desktop/optional_apps_catalog.json config/includes.chroot/usr/share/chimera/desktop/optional_apps_catalog.json
+          install -D -m 0644 rootfs/usr/share/chimera/desktop/desktop-app-catalog.json config/includes.chroot/usr/share/chimera/desktop/desktop-app-catalog.json
+          install -D -m 0644 config/fonts/font-catalog.json config/includes.chroot/usr/share/chimera/fonts/font-catalog.json
+          install -D -m 0644 config/locales/en.json config/includes.chroot/usr/share/chimera/locales/en.json
+          install -D -m 0644 config/locales/ar.json config/includes.chroot/usr/share/chimera/locales/ar.json
+          mkdir -p config/includes.chroot/usr/share/chimera/desktop-preview
+          cp -a desktop/web-shell/. config/includes.chroot/usr/share/chimera/desktop-preview/
+          install -D -m 0755 tools/network/chimera-netctl.sh config/includes.chroot/usr/local/bin/chimera-netctl
+          install -D -m 0755 tools/network/chimera-udhcpc-script.sh config/includes.chroot/bin/chimera-udhcpc-script.sh
+          sh -n config/includes.chroot/bin/chimera-udhcpc-script.sh
+          install -D -m 0644 tools/network/signaling-server.mjs config/includes.chroot/usr/lib/chimera/signaling/signaling-server.mjs
+          install -D -m 0644 tools/network/package.json config/includes.chroot/usr/lib/chimera/signaling/package.json
+          npm install --prefix config/includes.chroot/usr/lib/chimera/signaling --omit=dev --no-audit --no-fund
+          install -D -m 0644 services/network/chimera-signaling.service config/includes.chroot/lib/systemd/system/chimera-signaling.service
+          install -D -m 0644 services/network/signaling.env.example config/includes.chroot/usr/share/doc/linuxkoronos/signaling.env.example
+          install -D -m 0644 desktop/applications/chimera-network-manager.desktop config/includes.chroot/usr/share/applications/chimera-network-manager.desktop
+          chmod 0755 config/hooks/live/0100-chimera-signaling-user.hook.chroot
+          sh -n config/hooks/live/0100-chimera-signaling-user.hook.chroot
+          install -D -m 0755 tools/storage/chimera-live-mounts.sh config/includes.chroot/usr/local/bin/chimera-live-mounts
+          install -D -m 0755 tools/storage/chimera-live-mounts-watch.sh config/includes.chroot/usr/local/bin/chimera-live-mounts-watch
+          install -D -m 0644 packaging/systemd/chimera-live-mounts-watch.service config/includes.chroot/lib/systemd/system/chimera-live-mounts-watch.service
+          mkdir -p config/includes.chroot/etc/systemd/system/multi-user.target.wants
+          ln -sfn /lib/systemd/system/chimera-live-mounts-watch.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts-watch.service
+          sh -n config/includes.chroot/usr/local/bin/chimera-live-mounts-watch
+          install -D -m 0644 packaging/systemd/chimera-live-mounts.service config/includes.chroot/lib/systemd/system/chimera-live-mounts.service
+          mkdir -p config/includes.chroot/etc/systemd/system/multi-user.target.wants
+          ln -sfn /lib/systemd/system/chimera-live-mounts.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts.service
+          ln -sfn /lib/systemd/system/chimera-signaling.service config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-signaling.service
+          sh -n config/includes.chroot/usr/local/bin/chimera-netctl
+          sh -n config/includes.chroot/usr/local/bin/chimera-live-mounts
+          install -D -m 0644 rootfs/usr/share/chimera/appcenter/apps.json config/includes.chroot/usr/share/chimera/appcenter/apps.json
+          install -D -m 0644 rootfs/usr/share/applications/koronos-mail.desktop config/includes.chroot/usr/share/applications/koronos-mail.desktop
+          install -D -m 0644 rootfs/usr/share/applications/outlook-express-compat.desktop config/includes.chroot/usr/share/applications/outlook-express-compat.desktop
+          for app in thunderbird evolution geary claws-mail kmail; do install -D -m 0644 "rootfs/usr/share/applications/$app.desktop" "config/includes.chroot/usr/share/applications/$app.desktop"; done
+          python3 -m json.tool config/includes.chroot/usr/share/chimera/mail/mail-clients.json >/dev/null
+          bash -n config/includes.chroot/usr/bin/koronos-mail
+          python3 -m json.tool config/includes.chroot/usr/lib/chimera/server-stack/server-profiles.json >/dev/null
+          bash -n config/includes.chroot/usr/lib/chimera/server-stack/chimera-server-stack
           mkdir -p config/includes.chroot/usr/local/bin
           install -m 0755 build/koronos-host config/includes.chroot/usr/local/bin/koronos-host
           # live-build invokes SVG conversion inside its chroot as well as on
@@ -114,6 +209,22 @@ jobs:
           chmod 0755 config/includes.chroot/usr/local/bin/rsvg
           test -x config/includes.chroot/usr/local/bin/rsvg
           printf '%s\n' librsvg2-bin syslinux-utils > config/package-lists/linuxkoronos-svg.list.chroot
+          test -s config/package-lists/linuxkoronos-network.list.chroot
+          cat > config/package-lists/linuxkoronos-fonts.list.chroot <<'PKGS'
+          fontconfig
+          fonts-dejavu-core
+          fonts-noto-core
+          fonts-noto-extra
+          fonts-noto-ui-core
+          fonts-noto-ui-extra
+          fonts-hosny-amiri
+          fonts-sil-scheherazade
+          fonts-freefont-otf
+          fonts-unifont
+          fonts-noto-color-emoji
+          libharfbuzz0b
+          libfribidi0
+          PKGS
           mkdir -p config/includes.chroot/usr/share/doc/linuxkoronos
           install -m 0644 README.md LICENSE config/includes.chroot/usr/share/doc/linuxkoronos/
           cat > config/includes.chroot/usr/share/doc/linuxkoronos/IMAGE-BOUNDARY.txt <<'EOF'
@@ -218,6 +329,35 @@ jobs:
           test -s "$squashfs"
           unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
           cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/share/chimera/fonts/font-catalog.json > "$RUNNER_TEMP/font-catalog.json"
+          cmp --silent config/fonts/font-catalog.json "$RUNNER_TEMP/font-catalog.json"
+          unsquashfs -cat "$squashfs" usr/share/chimera/locales/en.json > "$RUNNER_TEMP/locale-en.json"
+          unsquashfs -cat "$squashfs" usr/share/chimera/locales/ar.json > "$RUNNER_TEMP/locale-ar.json"
+          cmp --silent config/locales/en.json "$RUNNER_TEMP/locale-en.json"
+          cmp --silent config/locales/ar.json "$RUNNER_TEMP/locale-ar.json"
+          unsquashfs -cat "$squashfs" usr/share/chimera/desktop-preview/voiceconnect-p2p.js > "$RUNNER_TEMP/voiceconnect-p2p.js"
+          cmp --silent desktop/web-shell/voiceconnect-p2p.js "$RUNNER_TEMP/voiceconnect-p2p.js"
+          unsquashfs -cat "$squashfs" usr/local/bin/chimera-netctl > "$RUNNER_TEMP/chimera-netctl"
+          unsquashfs -cat "$squashfs" usr/local/bin/chimera-live-mounts > "$RUNNER_TEMP/chimera-live-mounts"
+          unsquashfs -cat "$squashfs" lib/systemd/system/chimera-live-mounts.service > "$RUNNER_TEMP/chimera-live-mounts.service"
+          unsquashfs -cat "$squashfs" usr/local/bin/chimera-live-mounts-watch > "$RUNNER_TEMP/chimera-live-mounts-watch"
+          unsquashfs -cat "$squashfs" lib/systemd/system/chimera-live-mounts-watch.service > "$RUNNER_TEMP/chimera-live-mounts-watch.service"
+          cmp --silent tools/storage/chimera-live-mounts-watch.sh "$RUNNER_TEMP/chimera-live-mounts-watch"
+          cmp --silent packaging/systemd/chimera-live-mounts-watch.service "$RUNNER_TEMP/chimera-live-mounts-watch.service"
+          test -L config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts-watch.service
+          cmp --silent packaging/systemd/chimera-live-mounts.service "$RUNNER_TEMP/chimera-live-mounts.service"
+          test -L config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-live-mounts.service
+          test -L config/includes.chroot/etc/systemd/system/multi-user.target.wants/chimera-signaling.service
+          cmp --silent tools/network/chimera-netctl.sh "$RUNNER_TEMP/chimera-netctl"
+          unsquashfs -cat "$squashfs" usr/lib/chimera/signaling/signaling-server.mjs > "$RUNNER_TEMP/signaling-server.mjs"
+          unsquashfs -cat "$squashfs" lib/systemd/system/chimera-signaling.service > "$RUNNER_TEMP/chimera-signaling.service"
+          cmp --silent tools/network/signaling-server.mjs "$RUNNER_TEMP/signaling-server.mjs"
+          cmp --silent services/network/chimera-signaling.service "$RUNNER_TEMP/chimera-signaling.service"
+          cmp --silent tools/storage/chimera-live-mounts.sh "$RUNNER_TEMP/chimera-live-mounts"
+          font_listing="$(unsquashfs -ll "$squashfs")"
+          grep -qi 'NotoSansArabic' <<<"$font_listing"
+          grep -qi 'NotoNaskhArabic' <<<"$font_listing"
+          grep -qi 'Amiri' <<<"$font_listing"
           sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
           cat > linuxkoronos-iso-boundary.txt <<'EOF'
           ISO payload verification passed: /usr/local/bin/koronos-host inside
