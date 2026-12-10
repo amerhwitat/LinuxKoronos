@@ -32,6 +32,13 @@ class MobileMaintenanceSafetyTests(unittest.TestCase):
         self.assertIn('app-private data is not included', self.text)
         self.assertIn('candidate.parents', self.text)
 
+    def test_shared_storage_restore_is_scoped_and_non_deleting(self):
+        self.assertIn("def restore_storage(self)", self.text)
+        self.assertIn('"KORONOS-ANDROID-SHARED-BACKUP-1"', self.text)
+        self.assertIn('"push"', self.text)
+        self.assertIn('Same-named files may be overwritten; other files are not deleted', self.text)
+        self.assertIn('("DCIM", "Pictures", "Movies", "Music", "Documents", "Download")', self.text)
+
     def test_never_invokes_unlock_or_verified_boot_bypass(self):
         self.assertNotIn('"flashing", "unlock"', self.text)
         self.assertNotIn('"oem", "unlock"', self.text)
