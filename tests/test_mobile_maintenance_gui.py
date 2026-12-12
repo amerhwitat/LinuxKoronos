@@ -10,6 +10,9 @@ class MobileMaintenanceSafetyTests(unittest.TestCase):
         cls.text = SOURCE.read_text(encoding="utf-8")
         ast.parse(cls.text)
 
+    def test_json_backup_manifest_parser_is_imported(self):
+        self.assertIn("import json", self.text)
+
     def test_partition_allowlist_is_narrow(self):
         self.assertIn('PARTITIONS = {"boot", "vendor_boot", "recovery"}', self.text)
 
