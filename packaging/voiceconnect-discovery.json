@@ -6,7 +6,10 @@
     "requires_explicit_user_action": true,
     "discoverable_rooms_only": true,
     "redirect_policy": "reject",
-    "cache_ttl_ms": 300000
+    "cache_ttl_ms": 300000,
+    "peer_publication_requires_opt_in": true,
+    "peer_list_exposes_addresses": false,
+    "room_publication_requires_opt_in": true
   },
   "network": {
     "address_family_default": "ipv4",
