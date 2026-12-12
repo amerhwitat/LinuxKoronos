@@ -8,6 +8,7 @@ OEM-authorized image after target/product, bootloader and signature checks.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import queue
 import re
