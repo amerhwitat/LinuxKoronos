@@ -24,6 +24,8 @@ class VoiceConnectDesktopPackagingContract(unittest.TestCase):
         self.assertEqual(policy["directory"]["url"], "")
         self.assertTrue(policy["directory"]["requires_explicit_user_action"])
         self.assertTrue(policy["directory"]["discoverable_rooms_only"])
+        self.assertTrue(policy["directory"]["peer_publication_requires_opt_in"])
+        self.assertFalse(policy["directory"]["peer_list_exposes_addresses"])
         self.assertFalse(policy["privacy"]["persist_bearer_token"])
         self.assertFalse(policy["network"]["open_proxy_discovery"])
         self.assertFalse(policy["network"]["free_vpn_harvesting"])
