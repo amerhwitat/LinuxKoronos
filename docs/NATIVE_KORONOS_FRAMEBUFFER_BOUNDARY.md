@@ -18,3 +18,13 @@ The native renderer currently:
 This is an early-boot framebuffer path only. It is not Xorg, Wayland, Aurora, VNC, SSH, a process supervisor, or proof of a graphical desktop session. BIOS and UEFI QEMU traces must independently prove the selected framebuffer mode and visible output before this is accepted.
 
 The Linux-hosted adapter should continue using its host display stack and must not conflate that runtime with the freestanding Koronos boot path.
+
+## Session console and keyboard integration update
+
+The upstream ChimeraIIOS feature branch now also contains a framebuffer-backed ring-3 text console. PID 1's verified userspace-ready handshake transitions the display from the loading surface to a live-session console; user writes, line echo, backspace and scrolling are rendered into the firmware-selected RGB framebuffer.
+
+The ChimeraIIOS feature branch also carries the PS/2 set-1 IRQ1 input path. The scheduler software-yield gate uses reserved vector 0xF1, leaving legacy PIC IRQ1 at vector 0x21 available for keyboard input. The dedicated keyboard change is tracked in ChimeraIIOS PR #408 and mirrored into PR #407's current integration branch.
+
+OctavianOS has the framebuffer console implementation synchronized, but its vendored keyboard/console input stack is not yet at parity. LinuxKoronos remains a Linux-hosted adapter and must not claim either native firmware initialization or native PS/2 interrupt ownership.
+
+This console is a framebuffer text session, not an Xorg server, Wayland compositor, Aurora desktop, VNC service, or SSH daemon. Those services remain blocked on a production native process lifecycle, VFS/exec support, network sockets, and service supervision.
