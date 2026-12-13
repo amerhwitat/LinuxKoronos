@@ -11,3 +11,10 @@ if(BUILD_TESTING)
   add_test(NAME host-info COMMAND koronos-host info)
   add_test(NAME host-profile COMMAND koronos-host profile)
 endif()
+
+# Optional VoiceConnect P2P client profile and desktop launcher. The app binary
+# is installed separately; this package never embeds credentials or a relay.
+install(FILES packaging/voiceconnect/voiceconnect.json
+        DESTINATION share/voiceconnect)
+install(FILES packaging/voiceconnect/voiceconnect-p2p.desktop
+        DESTINATION share/applications)
