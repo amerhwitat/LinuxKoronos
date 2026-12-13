@@ -28,3 +28,9 @@ The ChimeraIIOS feature branch also carries the PS/2 set-1 IRQ1 input path. The 
 OctavianOS has the framebuffer console implementation synchronized, but its vendored keyboard/console input stack is not yet at parity. LinuxKoronos remains a Linux-hosted adapter and must not claim either native firmware initialization or native PS/2 interrupt ownership.
 
 This console is a framebuffer text session, not an Xorg server, Wayland compositor, Aurora desktop, VNC service, or SSH daemon. Those services remain blocked on a production native process lifecycle, VFS/exec support, network sockets, and service supervision.
+
+## Init.mp4 native fallback sequence
+
+The ChimeraIIOS and OctavianOS native boot pipelines now convert the canonical Init.mp4 into twelve 800x600 RGB24 frames, package them as a bounded `Init.frames` Multiboot2 module, and pass that module to every Koronos Live/Installer/Recovery GRUB handoff. The kernel validates the sequence header, dimensions, pixel format, frame count, payload length, and physical-address bounds before rendering frames to the firmware-selected framebuffer.
+
+GRUB retains its own PNG frame-sequence fallback before the menu. The native kernel playback is a separate stage after Multiboot2 module discovery. This is visual boot animation, not a video decoder or desktop compositor.
