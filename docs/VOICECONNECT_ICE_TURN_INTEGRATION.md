@@ -43,6 +43,6 @@ TURN shared secret in a secret manager.
 
 ## Canonical cross-OS contract reflected from ChimeraIIOS PR #409
 
-Source revision: `amerhwitat/ChimeraIIOS@9e4adc4eb7b88fdd0196f81d30666f2c0ba779d2` (`fix/aurora-terminal-build-deps-20261213`). The shared contract is documented in [the upstream ICE/TURN integration specification](https://github.com/amerhwitat/ChimeraIIOS/blob/9e4adc4eb7b88fdd0196f81d30666f2c0ba779d2/docs/VOICECONNECT_ICE_TURN_INTEGRATION.md) and the [network bootstrap abstraction](NETWORK_BOOTSTRAP_ABSTRACTION.md).
+Source revision: `amerhwitat/ChimeraIIOS@35d2a27cb1da266ef7333f3a857413d60d776b47` (`fix/aurora-terminal-build-deps-20261213`). The shared contract is documented in [the upstream ICE/TURN integration specification](https://github.com/amerhwitat/ChimeraIIOS/blob/35d2a27cb1da266ef7333f3a857413d60d776b47/docs/VOICECONNECT_ICE_TURN_INTEGRATION.md) and the [network bootstrap abstraction](NETWORK_BOOTSTRAP_ABSTRACTION.md).
 
 This sync is documentation and configuration alignment only. It does not add ICE connectivity checks, candidate nomination, TURN Allocate/CreatePermission/ChannelBind/Refresh, relay packet transport, secure peer identity, or media handling to the LinuxKoronos host adapter. Those remain VoiceConnect client/service responsibilities and require separate two-device external-network and TURN-only acceptance.

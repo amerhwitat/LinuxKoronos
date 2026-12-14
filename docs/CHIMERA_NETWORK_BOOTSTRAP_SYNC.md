@@ -1,7 +1,7 @@
 # Chimera network bootstrap sync — platform adaptation
 
 Upstream: `amerhwitat/ChimeraIIOS` commit
-`9e4adc4eb7b88fdd0196f81d30666f2c0ba779d2` (2026-12-08).
+`35d2a27cb1da266ef7333f3a857413d60d776b47` (2026-12-08).
 
 This sync ports the Linux-hosted NIC inventory and boot-target policy into this
 repository:
