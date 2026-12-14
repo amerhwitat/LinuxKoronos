@@ -1,0 +1,59 @@
+{
+  "schema": "KORONOS-MODEL-REGISTRY-1",
+  "repository": "amerhwitat/LinuxKoronos",
+  "updated_utc": "2026-12-14",
+  "policy": {
+    "training_offline_by_default": true,
+    "personal_data_training": false,
+    "model_outputs_advisory_only": true,
+    "kernel_inference": false,
+    "weights_storage": "versioned artifacts; registry stores metadata only"
+  },
+  "models": [
+    {
+      "model_id": "koronos-isa-sequence-rnn-v1",
+      "family": "RNN",
+      "architecture": "planned small sequence model",
+      "status": "data-available-training-not-run",
+      "dataset": "isa/isa_database.json",
+      "capability": "none until trained and evaluated",
+      "limitations": [
+        "ISA database is a partial catalog and must not be treated as executable support",
+        "no training run or model weights verified in this repository"
+      ]
+    },
+    {
+      "model_id": "koronos-local-llm-adapter",
+      "family": "LLM",
+      "architecture": "optional sandboxed userspace adapter",
+      "status": "not-configured",
+      "dataset": "none",
+      "capability": "none",
+      "limitations": [
+        "no LLM server or weights configured",
+        "kernel must not call remote model services"
+      ]
+    },
+    {
+      "model_id": "koronos-deep-learning-suite",
+      "family": "deep-learning",
+      "architecture": "classification/anomaly detection targets",
+      "status": "not-trained",
+      "dataset": "no reviewed labeled dataset",
+      "capability": "none",
+      "limitations": [
+        "no weights, metrics, or validation run"
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "dataset_id": "koronos-isa-catalog-v1",
+      "status": "source-catalog-only",
+      "path": "isa/isa_database.json",
+      "privacy": "public project catalog",
+      "quality_gate": "retain source references and validation state; unknown instruction support remains unknown"
+    }
+  ],
+  "evidence_boundary": "Hosted LinuxKoronos ISO is not a freestanding Koronos kernel. No model is claimed as trained or deployed by this registry."
+}
