@@ -82,6 +82,26 @@
         "seed": 17
       },
       "scope": "advisory application knowledge-text scoring only; no execution authority"
+    },
+    {
+      "run_id": 49400697012,
+      "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49400697012",
+      "status": "trained-and-roundtrip-validated",
+      "model_family": "RNN",
+      "architecture": "character-level vanilla RNN",
+      "model_file": "data/neural/trained-knowledge-rnn.json",
+      "checkpoint_sha256": "ce39109201ce882dd49b0fd33ea48c585ad073f52ed415ca6ded8fc9fefd2187",
+      "dataset_sha256": "144b6621400a696a64d76a228a1d1b5046396d4ad97443f4b5bc091029a0a6de",
+      "training": {
+        "training_sequences": 64,
+        "vocabulary": 59,
+        "hidden_size": 16,
+        "epochs": 12,
+        "loss_first": 3.5083122124406385,
+        "loss_last": 2.5747900500474294,
+        "seed": 17
+      },
+      "scope": "advisory application knowledge-text scoring only; no execution authority"
     }
   ],
   "model_families": {
@@ -157,21 +177,21 @@
     "updated_utc": "2026-12-15"
   },
   "latest_local_knowledge_rnn": {
-    "run_id": 49400687949,
-    "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49400687949",
+    "run_id": 49400697012,
+    "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49400697012",
     "status": "trained-and-roundtrip-validated",
     "model_family": "RNN",
     "architecture": "character-level vanilla RNN",
     "model_file": "data/neural/trained-knowledge-rnn.json",
-    "checkpoint_sha256": "06fa7e5dfebdfc2b2d8d3942aa3bb5c596e9ebdc775499e3ef30bf8218a3a0be",
-    "dataset_sha256": "9ce2b39d023aa6dc3800dde84912f38c0d39c24813ea1a4d53cae2fcf8edff31",
+    "checkpoint_sha256": "ce39109201ce882dd49b0fd33ea48c585ad073f52ed415ca6ded8fc9fefd2187",
+    "dataset_sha256": "144b6621400a696a64d76a228a1d1b5046396d4ad97443f4b5bc091029a0a6de",
     "training": {
       "training_sequences": 64,
-      "vocabulary": 55,
+      "vocabulary": 59,
       "hidden_size": 16,
       "epochs": 12,
-      "loss_first": 3.435829633239541,
-      "loss_last": 2.586463884737907,
+      "loss_first": 3.5083122124406385,
+      "loss_last": 2.5747900500474294,
       "seed": 17
     },
     "scope": "advisory application knowledge-text scoring only; no execution authority"
