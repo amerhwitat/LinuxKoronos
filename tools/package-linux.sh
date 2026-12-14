@@ -9,7 +9,7 @@ BIN="$BUILD_DIR/koronos-host"
 OUT="$ROOT/dist"
 STAGE="$OUT/LinuxKoronos-$VERSION-linux-$ARCH"
 rm -rf "$STAGE"
-install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos" "$STAGE/share/fonts/chimera-ar-en" "$STAGE/share/applications" "$STAGE/share/icons/hicolor/scalable/apps" "$STAGE/share/voiceconnect"
+install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos" "$STAGE/share/fonts/chimera-ar-en" "$STAGE/share/applications" "$STAGE/share/icons/hicolor/scalable/apps" "$STAGE/share/voiceconnect" "$STAGE/share/koronos/isa"
 FONT_STAGE="$BUILD_DIR/fonts/ar-en"
 bash "$ROOT/tools/build-arabic-font-pack.sh" "$FONT_STAGE"
 (cd "$FONT_STAGE" && sha256sum -c SHA256SUMS)
@@ -22,6 +22,10 @@ install -m 0644 "$ROOT/voice/assets/voiceconnect-feature-icons.svg" "$STAGE/shar
 install -m 0644 "$ROOT/voice/assets/voiceconnect-avatars.json" "$STAGE/share/voiceconnect/avatars.json"
 install -m 0644 "$ROOT/README.md" "$STAGE/share/doc/LinuxKoronos/README.md"
 install -m 0644 "$ROOT/LICENSE" "$STAGE/share/doc/LinuxKoronos/LICENSE"
+install -m 0644 "$ROOT/ISA.csv" "$STAGE/share/koronos/isa/ISA.csv"
+install -m 0644 "$ROOT/isa/catalog.json" "$STAGE/share/koronos/isa/catalog.json"
+install -m 0644 "$ROOT/isa/isa_database.json" "$STAGE/share/koronos/isa/isa_database.json"
+install -m 0644 "$ROOT/docs/isa/ISA_CSV_FORMAT.md" "$STAGE/share/koronos/isa/ISA_CSV_FORMAT.md"
 cat > "$STAGE/README-INSTALL.txt" <<'EOF'
 LinuxKoronos hosted runtime
 ---------------------------
