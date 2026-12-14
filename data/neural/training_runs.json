@@ -80,12 +80,20 @@
     "max_sequences": 64
   },
   "latest_training_attempt": {
-    "run_id": 49399177790,
-    "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49399177790",
-    "status": "pending",
-    "source_commit": "7d17d66c80fa6c96b3bf4b960049d8d4450a3b36",
-    "checkpoint_created": false,
-    "metrics": null,
+    "run_id": 49399481138,
+    "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49399481138",
+    "status": "completed",
+    "checkpoint_created": true,
+    "metrics": {
+      "training_sequences": 229,
+      "vocabulary": 67,
+      "hidden_size": 16,
+      "epochs": 24,
+      "loss_first": null,
+      "loss_last": 3.092491307595777,
+      "seed": 17
+    },
+    "checkpoint_sha256": "96d463aa6836d376e87e32d8c5b881d52c80575896984dbbc46b4bae31299538",
     "updated_utc": "2026-12-15"
   },
   "latest_local_knowledge_rnn": {
