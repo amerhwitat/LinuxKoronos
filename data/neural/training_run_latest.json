@@ -1,19 +1,19 @@
 {
-  "run_id": 49399481138,
-  "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49399481138",
+  "run_id": 49399791783,
+  "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49399791783",
   "status": "trained-and-roundtrip-validated",
   "model_family": "RNN",
   "architecture": "character-level vanilla RNN",
   "model_file": "data/neural/trained-knowledge-rnn.json",
-  "checkpoint_sha256": "96d463aa6836d376e87e32d8c5b881d52c80575896984dbbc46b4bae31299538",
+  "checkpoint_sha256": "d61e18450aa0350bb448796d6ce1bb2bc5e3f160b6361b89bb0e19890f8f7f16",
   "dataset_sha256": "4c8bbb8301592f80823cde655d60fefffc6bed28aa29220b6d6a7f0889d23f5a",
   "training": {
-    "training_sequences": 229,
-    "vocabulary": 67,
+    "training_sequences": 64,
+    "vocabulary": 58,
     "hidden_size": 16,
-    "epochs": 24,
+    "epochs": 12,
     "loss_first": null,
-    "loss_last": 3.092491307595777,
+    "loss_last": 2.639929149386473,
     "seed": 17
   },
   "scope": "advisory application knowledge-text scoring only; no execution authority"
