@@ -1,0 +1,37 @@
+{
+  "schema": "KORONOS-NEURAL-TRAINING-RUNS-1",
+  "repository": "amerhwitat/LinuxKoronos",
+  "updated_utc": "2026-12-14",
+  "runs": [],
+  "model_families": {
+    "RNN": {
+      "status": "not-trained-in-this-repository",
+      "notes": "Canonical Chimera/Octavian command and ISA RNN training evidence is external; do not claim freestanding LinuxKoronos model training."
+    },
+    "LLM": {
+      "status": "not-trained",
+      "notes": "No bundled weights or fine-tuning run verified."
+    },
+    "deep_learning": {
+      "status": "not-trained",
+      "notes": "No validated trained weights or benchmark verified."
+    },
+    "reinforcement_learning": {
+      "status": "not-trained",
+      "notes": "No reviewed environment, reward specification, training dataset, or validated policy verified."
+    }
+  },
+  "evidence_boundary": "Hosted Linux runtime and catalogue validation do not certify freestanding Koronos model inference or production OS readiness.",
+  "audit_date": "2026-12-15",
+  "repository_scan": {
+    "date": "2026-12-15",
+    "model_families": [
+      "RNN",
+      "LLM",
+      "deep_learning",
+      "reinforcement_learning"
+    ],
+    "policy": "Record only runs with reproducible dataset provenance, checkpoint hashes, metrics, and validation. Do not synthesize training evidence.",
+    "status_summary": "No local trained model artifacts or validated training runs found in this repository; all four model families remain untrained locally."
+  }
+}
