@@ -277,6 +277,7 @@ jobs:
 
       - name: Upload hosted-runtime ISO (not a native Koronos OS release)
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
           path: |
@@ -284,5 +285,5 @@ jobs:
             linuxkoronos-hosted-live-amd64.iso.sha256
             linuxkoronos-hosted-runtime-in-iso.sha256
             linuxkoronos-iso-boundary.txt
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
