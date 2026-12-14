@@ -61,7 +61,7 @@ jobs:
           assert capabilities['schema'] == 'CHM-COMMAND-RUNTIME-CAPABILITIES-1'
           assert capabilities['native_command_count'] == 49
           aliases = json.loads((root / 'catalogs/i18n/arabic-command-aliases.json').read_text(encoding='utf-8'))
-          assert aliases['schema'] == 'CHM-ARABIC-COMMAND-ALIASES-1'
+          assert aliases['schema'] == 'CHIMERA-ARABIC-COMMAND-ALIASES-1'
           print(f"Validated {len(manifest['files'])} canonical catalogue blobs; native command contract={capabilities['native_command_count']}")
           PY
 
