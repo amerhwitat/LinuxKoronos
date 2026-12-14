@@ -10,6 +10,7 @@ on:
       - "tests/**"
       - "tools/package-linux.sh"
       - "catalogs/**"
+      - "config/voiceconnect/**"
       - "docs/COMMAND_CATALOGUE_FEDERATION.md"
       - "docs/NETWORK_BOOTSTRAP_ABSTRACTION.md"
       - "docs/VOICECONNECT_ICE_TURN_INTEGRATION.md"
@@ -64,6 +65,9 @@ jobs:
           assert aliases['schema'] == 'CHIMERA-ARABIC-COMMAND-ALIASES-1'
           print(f"Validated {len(manifest['files'])} canonical catalogue blobs; native command contract={capabilities['native_command_count']}")
           PY
+
+      - name: Validate VoiceConnect command catalogue contract
+        run: python3 tests/test_chimera_catalogue_contract.py
 
       - name: Install build and live-media tools
         run: |

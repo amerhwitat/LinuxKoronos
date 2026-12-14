@@ -16,6 +16,10 @@
     "catalogs/commands/command-runtime-capabilities.json": {
       "git_blob_sha1": "01d2a81d57a1064a9e62a24f575d813a28d9c44a",
       "upstream_path": "system/commands/command-runtime-capabilities.json"
+    },
+    "config/voiceconnect/chimera-voiceconnect.json": {
+      "git_blob_sha1": "c8e4230a3986770811a11d5852702db1b438f5b0",
+      "upstream_path": "voice/voiceconnect.json"
     }
   }
 }
