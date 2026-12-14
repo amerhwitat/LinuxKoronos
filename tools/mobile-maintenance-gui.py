@@ -142,10 +142,21 @@ class MaintenanceApp(tk.Tk):
         def work():
             target = Path(dest) / f"android-shared-{serial}"
             target.mkdir(parents=True, exist_ok=True)
+            folders = {}
             for folder in ("DCIM", "Pictures", "Movies", "Music", "Documents", "Download"):
                 code, out = run([ADB, "-s", serial, "pull", f"/sdcard/{folder}", str(target / folder)], 180)
-                self.events.put(f"{folder}: {'copied' if code == 0 else out}")
-            self.events.put(f"Shared-storage backup finished: {target}. Contacts must be exported separately as VCF.")
+                status = "copied" if code == 0 and (target / folder).is_dir() else "failed"
+                folders[folder] = {"status": status, "detail": out}
+                self.events.put(f"{folder}: {status}" if status == "copied" else f"{folder}: {out or 'not copied'}")
+            manifest = {
+                "schema": "KORONOS-ANDROID-SHARED-BACKUP-1",
+                "created_utc": datetime.now(timezone.utc).isoformat(),
+                "source_device_serial": serial,
+                "scope": "shared media and documents only; contacts must be exported separately as VCF; app-private data is not included",
+                "folders": folders
+            }
+            (target / "backup-manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+            self.events.put(f"Shared-storage backup finished: {target}. Restore can now validate this manifest. Contacts must be exported separately as VCF.")
         self.background(work)
 
     def restore_storage(self) -> None:
