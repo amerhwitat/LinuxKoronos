@@ -70,3 +70,9 @@ A successful Linux-hosted build validates only this Linux process runtime. It is
 ## Cross-platform command and userspace mapping
 
 See [COMMAND_AND_USERSPACE_MAPPING.md](docs/COMMAND_AND_USERSPACE_MAPPING.md) for the Linux/POSIX, BSD, macOS, Windows CMD and PowerShell command reference, the Linux-userspace-to-Koronos layer map, evidence gates, and the hosted-runtime boundary.
+
+## Canonical shared catalogue snapshot
+
+This branch refreshes the shared Chimera command namespace, Arabic aliases, and runtime-capability inventory from ChimeraIIOS PR #409 at `9e4adc4eb7b88fdd0196f81d30666f2c0ba779d2`. The exact source ref and Git blob identifiers are recorded in [catalogs/catalogue-snapshot.json](catalogs/catalogue-snapshot.json); CI verifies the recorded blobs and JSON schemas before building the live ISO. The capability inventory is reference metadata only: catalog presence does not mean LinuxKoronos provides those commands or that a freestanding Koronos kernel has been integrated.
+
+The shared [network bootstrap abstraction](docs/NETWORK_BOOTSTRAP_ABSTRACTION.md) and [command catalogue federation contract](docs/COMMAND_CATALOGUE_FEDERATION.md) are architecture references. LinuxKoronos remains an unprivileged Linux-hosted runtime and does not import Chimera's freestanding kernel implementation.
