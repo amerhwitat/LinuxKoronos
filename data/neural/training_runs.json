@@ -21,5 +21,17 @@
       "notes": "No reviewed environment, reward specification, training dataset, or validated policy verified."
     }
   },
-  "evidence_boundary": "Hosted Linux runtime and catalogue validation do not certify freestanding Koronos model inference or production OS readiness."
+  "evidence_boundary": "Hosted Linux runtime and catalogue validation do not certify freestanding Koronos model inference or production OS readiness.",
+  "audit_date": "2026-12-15",
+  "repository_scan": {
+    "date": "2026-12-15",
+    "model_families": [
+      "RNN",
+      "LLM",
+      "deep_learning",
+      "reinforcement_learning"
+    ],
+    "policy": "Record only runs with reproducible dataset provenance, checkpoint hashes, metrics, and validation. Do not synthesize training evidence.",
+    "status_summary": "No local trained model artifacts or validated training runs found in this repository; all four model families remain untrained locally."
+  }
 }
