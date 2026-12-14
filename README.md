@@ -70,3 +70,8 @@ A successful Linux-hosted build validates only this Linux process runtime. It is
 ## Cross-platform command and userspace mapping
 
 See [COMMAND_AND_USERSPACE_MAPPING.md](docs/COMMAND_AND_USERSPACE_MAPPING.md) for the Linux/POSIX, BSD, macOS, Windows CMD and PowerShell command reference, the Linux-userspace-to-Koronos layer map, evidence gates, and the hosted-runtime boundary.
+
+
+## Chimera cross-repository contracts
+
+The imported command capability catalogue and VoiceConnect contract are versioned reference data. They do not mean the hosted LinuxKoronos adapter contains the freestanding Chimera command multicall binary, native Koronos NIC drivers, or a production ICE/TURN media stack. See [the integration boundary](docs/CHIMERA_PR409_INTEGRATION.md) and run `python3 tests/test_chimera_catalogue_contract.py`.

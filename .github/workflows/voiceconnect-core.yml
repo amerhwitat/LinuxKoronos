@@ -3,10 +3,16 @@ on:
   pull_request:
     paths:
       - 'voice/native-core/**'
+      - 'config/voiceconnect/**'
+      - 'catalogs/commands/chimera-runtime-capabilities.json'
+      - 'tests/test_chimera_catalogue_contract.py'
       - '.github/workflows/voiceconnect-core.yml'
   push:
     paths:
       - 'voice/native-core/**'
+      - 'config/voiceconnect/**'
+      - 'catalogs/commands/chimera-runtime-capabilities.json'
+      - 'tests/test_chimera_catalogue_contract.py'
       - '.github/workflows/voiceconnect-core.yml'
 permissions:
   contents: read
@@ -19,6 +25,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Validate imported Chimera capability and VoiceConnect contracts
+        run: python3 tests/test_chimera_catalogue_contract.py
       - uses: lukka/get-cmake@latest
       - name: Configure
         run: cmake -S voice/native-core -B build/voiceconnect-core -DCMAKE_BUILD_TYPE=Release
