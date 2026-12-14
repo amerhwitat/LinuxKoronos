@@ -9,6 +9,10 @@ on:
       - "CMakeLists.txt"
       - "tests/**"
       - "tools/package-linux.sh"
+      - "catalogs/**"
+      - "docs/COMMAND_CATALOGUE_FEDERATION.md"
+      - "docs/NETWORK_BOOTSTRAP_ABSTRACTION.md"
+      - "docs/VOICECONNECT_ICE_TURN_INTEGRATION.md"
       - ".github/workflows/hosted-runtime-live-iso.yml"
   push:
     branches: [main]
@@ -18,6 +22,10 @@ on:
       - "CMakeLists.txt"
       - "tests/**"
       - "tools/package-linux.sh"
+      - "catalogs/**"
+      - "docs/COMMAND_CATALOGUE_FEDERATION.md"
+      - "docs/NETWORK_BOOTSTRAP_ABSTRACTION.md"
+      - "docs/VOICECONNECT_ICE_TURN_INTEGRATION.md"
       - ".github/workflows/hosted-runtime-live-iso.yml"
 
 permissions:
@@ -33,6 +41,29 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+
+      - name: Validate canonical Chimera shared catalogues
+        run: |
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path('.')
+          manifest = json.loads((root / 'catalogs/catalogue-snapshot.json').read_text(encoding='utf-8'))
+          assert manifest['schema'] == 'CHM-CATALOGUE-SNAPSHOT-2'
+          assert manifest['canonical_repository'] == 'amerhwitat/ChimeraIIOS'
+          assert manifest['canonical_commit'] == '9e4adc4eb7b88fdd0196f81d30666f2c0ba779d2'
+          for relative, record in manifest['files'].items():
+              data = (root / relative).read_bytes()
+              blob = hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\\0' + data).hexdigest()
+              assert blob == record['git_blob_sha1'], f'catalogue blob mismatch: {relative}'
+              json.loads(data)
+          capabilities = json.loads((root / 'catalogs/commands/command-runtime-capabilities.json').read_text(encoding='utf-8'))
+          assert capabilities['schema'] == 'CHM-COMMAND-RUNTIME-CAPABILITIES-1'
+          assert capabilities['native_command_count'] == 49
+          aliases = json.loads((root / 'catalogs/i18n/arabic-command-aliases.json').read_text(encoding='utf-8'))
+          assert aliases['schema'] == 'CHM-ARABIC-COMMAND-ALIASES-1'
+          print(f"Validated {len(manifest['files'])} canonical catalogue blobs; native command contract={capabilities['native_command_count']}")
+          PY
 
       - name: Install build and live-media tools
         run: |
