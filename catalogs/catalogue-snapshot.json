@@ -1,0 +1,21 @@
+{
+  "schema": "CHM-CATALOGUE-SNAPSHOT-2",
+  "canonical_repository": "amerhwitat/ChimeraIIOS",
+  "canonical_ref": "fix/aurora-terminal-build-deps-20261213",
+  "canonical_commit": "9e4adc4eb7b88fdd0196f81d30666f2c0ba779d2",
+  "note": "Reference data and architecture contracts only. This does not import the freestanding Koronos kernel or certify native boot/runtime parity.",
+  "files": {
+    "catalogs/commands/chimera-command-list.json": {
+      "git_blob_sha1": "312d346bf74280f2610433145f4d44c5aa4cdd4f",
+      "upstream_path": "system/commands/chimera-command-list.json"
+    },
+    "catalogs/i18n/arabic-command-aliases.json": {
+      "git_blob_sha1": "cfa100139cdca9444dc84270eb12ec7324e27171",
+      "upstream_path": "config/i18n/arabic-command-aliases.json"
+    },
+    "catalogs/commands/command-runtime-capabilities.json": {
+      "git_blob_sha1": "01d2a81d57a1064a9e62a24f575d813a28d9c44a",
+      "upstream_path": "system/commands/command-runtime-capabilities.json"
+    }
+  }
+}
