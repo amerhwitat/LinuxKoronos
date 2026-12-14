@@ -35,6 +35,13 @@ class MobileMaintenanceSafetyTests(unittest.TestCase):
         self.assertIn('app-private data is not included', self.text)
         self.assertIn('candidate.parents', self.text)
 
+    def test_shared_storage_backup_writes_restore_manifest(self):
+        self.assertIn('"KORONOS-ANDROID-SHARED-BACKUP-1"', self.text)
+        self.assertIn('"backup-manifest.json"', self.text)
+        self.assertIn('"source_device_serial": serial', self.text)
+        self.assertIn('"folders": folders', self.text)
+        self.assertIn('status = "copied" if code == 0', self.text)
+
     def test_shared_storage_restore_is_scoped_and_non_deleting(self):
         self.assertIn("def restore_storage(self)", self.text)
         self.assertIn('"KORONOS-ANDROID-SHARED-BACKUP-1"', self.text)
