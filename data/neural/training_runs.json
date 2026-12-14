@@ -1,12 +1,33 @@
 {
   "schema": "KORONOS-NEURAL-TRAINING-RUNS-1",
   "repository": "amerhwitat/LinuxKoronos",
-  "updated_utc": "2026-12-14",
-  "runs": [],
+  "updated_utc": "2026-12-15",
+  "runs": [
+    {
+      "run_id": 49399481138,
+      "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49399481138",
+      "status": "trained-and-roundtrip-validated",
+      "model_family": "RNN",
+      "architecture": "character-level vanilla RNN",
+      "model_file": "data/neural/trained-knowledge-rnn.json",
+      "checkpoint_sha256": "96d463aa6836d376e87e32d8c5b881d52c80575896984dbbc46b4bae31299538",
+      "dataset_sha256": "4c8bbb8301592f80823cde655d60fefffc6bed28aa29220b6d6a7f0889d23f5a",
+      "training": {
+        "training_sequences": 229,
+        "vocabulary": 67,
+        "hidden_size": 16,
+        "epochs": 24,
+        "loss_first": null,
+        "loss_last": 3.092491307595777,
+        "seed": 17
+      },
+      "scope": "advisory application knowledge-text scoring only; no execution authority"
+    }
+  ],
   "model_families": {
     "RNN": {
-      "status": "not-trained-in-this-repository",
-      "notes": "Canonical Chimera/Octavian command and ISA RNN training evidence is external; do not claim freestanding LinuxKoronos model training."
+      "status": "trained-and-roundtrip-validated",
+      "notes": "Local application-specific character-level RNN; see latest_local_knowledge_rnn for run, corpus and checkpoint hashes."
     },
     "LLM": {
       "status": "not-trained",
@@ -66,5 +87,25 @@
     "checkpoint_created": false,
     "metrics": null,
     "updated_utc": "2026-12-15"
+  },
+  "latest_local_knowledge_rnn": {
+    "run_id": 49399481138,
+    "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49399481138",
+    "status": "trained-and-roundtrip-validated",
+    "model_family": "RNN",
+    "architecture": "character-level vanilla RNN",
+    "model_file": "data/neural/trained-knowledge-rnn.json",
+    "checkpoint_sha256": "96d463aa6836d376e87e32d8c5b881d52c80575896984dbbc46b4bae31299538",
+    "dataset_sha256": "4c8bbb8301592f80823cde655d60fefffc6bed28aa29220b6d6a7f0889d23f5a",
+    "training": {
+      "training_sequences": 229,
+      "vocabulary": 67,
+      "hidden_size": 16,
+      "epochs": 24,
+      "loss_first": null,
+      "loss_last": 3.092491307595777,
+      "seed": 17
+    },
+    "scope": "advisory application knowledge-text scoring only; no execution authority"
   }
 }
