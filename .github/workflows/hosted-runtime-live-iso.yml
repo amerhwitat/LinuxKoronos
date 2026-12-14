@@ -11,6 +11,11 @@ on:
       - "tools/package-linux.sh"
       - "catalogs/**"
       - "config/voiceconnect/**"
+      - "ISA.csv"
+      - "isa/**"
+      - "tools/isa/**"
+      - "docs/isa/**"
+      - "config/includes.chroot/usr/share/koronos/isa/**"
       - "docs/COMMAND_CATALOGUE_FEDERATION.md"
       - "docs/NETWORK_BOOTSTRAP_ABSTRACTION.md"
       - "docs/VOICECONNECT_ICE_TURN_INTEGRATION.md"
@@ -252,6 +257,10 @@ jobs:
           xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
           test -s "$squashfs"
           unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          unsquashfs -cat "$squashfs" usr/share/koronos/isa/ISA.csv > "$RUNNER_TEMP/ISA.csv"
+          cmp --silent ISA.csv "$RUNNER_TEMP/ISA.csv"
+          unsquashfs -cat "$squashfs" usr/share/koronos/isa/catalog.json > "$RUNNER_TEMP/isa-catalog.json"
+          python3 -m json.tool "$RUNNER_TEMP/isa-catalog.json" >/dev/null
           cmp --silent build/koronos-host "$extracted"
           sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
           cat > linuxkoronos-iso-boundary.txt <<'EOF'
