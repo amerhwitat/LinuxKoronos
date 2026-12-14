@@ -8,6 +8,7 @@ on:
         default: "main"
         type: string
   push:
+    branches: [main]
     paths:
       - '.github/workflows/sync-chimera-command-catalogue.yml'
   schedule:
