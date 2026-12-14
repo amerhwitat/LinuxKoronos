@@ -56,5 +56,14 @@
       "domain-score-smoke",
       "dataset-and-checkpoint-sha256"
     ]
+  },
+  "latest_training_attempt": {
+    "run_id": 49399177790,
+    "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49399177790",
+    "status": "pending",
+    "source_commit": "7d17d66c80fa6c96b3bf4b960049d8d4450a3b36",
+    "checkpoint_created": false,
+    "metrics": null,
+    "updated_utc": "2026-12-15"
   }
 }
