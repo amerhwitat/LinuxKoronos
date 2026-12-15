@@ -272,10 +272,10 @@ jobs:
           print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
           PY
           module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
-          unsquashfs -ll "$squashfs" lib/modules > "$module_listing"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
           grep -q 'modules.dep' "$module_listing"
           firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
-          unsquashfs -ll "$squashfs" lib/firmware > "$firmware_listing"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
           grep -q 'rtl_nic' "$firmware_listing"
           grep -q 'iwlwifi' "$firmware_listing"
           grep -q 'ath10k' "$firmware_listing"
