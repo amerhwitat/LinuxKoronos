@@ -254,6 +254,9 @@ jobs:
               "firmware-qlogic",
               "network-manager",
               "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
               "ethtool",
           }
           installed = set()
