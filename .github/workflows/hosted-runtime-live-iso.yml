@@ -257,7 +257,7 @@ jobs:
               "ethtool",
           }
           installed = set()
-          for paragraph in text.split("\\n\\n"):
+          for paragraph in text.split("\n\n"):
               lines = paragraph.splitlines()
               package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
               status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
