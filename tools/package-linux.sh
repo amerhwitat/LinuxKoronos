@@ -20,6 +20,10 @@ install -m 0644 "$ROOT/packaging/voiceconnect-p2p.desktop" "$STAGE/share/applica
 install -m 0644 "$ROOT/voice/assets/voiceconnect-app-icon.svg" "$STAGE/share/icons/hicolor/scalable/apps/voiceconnect.svg"
 install -m 0644 "$ROOT/voice/assets/voiceconnect-feature-icons.svg" "$STAGE/share/voiceconnect/feature-icons.svg"
 install -m 0644 "$ROOT/voice/assets/voiceconnect-avatars.json" "$STAGE/share/voiceconnect/avatars.json"
+# Call-control tiles sliced from the reference sheet; manifest.json carries the
+# source hash, cell box and per-tile hash so the staged set stays verifiable.
+install -d "$STAGE/share/voiceconnect/icons"
+cp -a "$ROOT/voice/assets/icons/." "$STAGE/share/voiceconnect/icons/"
 install -m 0644 "$ROOT/README.md" "$STAGE/share/doc/LinuxKoronos/README.md"
 install -m 0644 "$ROOT/LICENSE" "$STAGE/share/doc/LinuxKoronos/LICENSE"
 cat > "$STAGE/README-INSTALL.txt" <<'EOF'
