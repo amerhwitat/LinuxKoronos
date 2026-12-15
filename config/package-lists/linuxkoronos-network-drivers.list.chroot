@@ -19,6 +19,9 @@ firmware-qlogic
 firmware-ti-connectivity
 network-manager
 wpasupplicant
+iw
+rfkill
+wireless-regdb
 ethtool
 pciutils
 usbutils
