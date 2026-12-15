@@ -27,17 +27,17 @@ set -e
 # Koronos-native session claim. Exercise both plan-only and explicit launch.
 desktop_plan="$("$bin" desktop --profile marine --plan)"
 grep -Fq "profile=marine" <<<"$desktop_plan"
-grep -Fq "provider=chimera-desktop-shell" <<<"$desktop_plan"
+grep -Fq "provider=octavian-desktop-shell" <<<"$desktop_plan"
 grep -Fq "execution=linux-hosted-process" <<<"$desktop_plan"
 grep -Fq "koronos_native_claim=false" <<<"$desktop_plan"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin"
-cat > "$tmp/bin/chimera-desktop-shell" <<'SH'
+cat > "$tmp/bin/octavian-desktop-shell" <<'SH'
 #!/bin/sh
 printf 'desktop-provider-argument=%s\n' "$1"
 SH
-chmod +x "$tmp/bin/chimera-desktop-shell"
+chmod +x "$tmp/bin/octavian-desktop-shell"
 launched="$(PATH="$tmp/bin:$PATH" "$bin" desktop --profile freexp --launch)"
 grep -Fq "desktop-provider-argument=--desktop=freexp" <<<"$launched"
 echo "LinuxKoronos hosted runtime smoke tests passed"
