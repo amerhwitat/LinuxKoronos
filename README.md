@@ -7,7 +7,7 @@ LinuxKoronos is a hosted Koronos runtime for Linux builders and Linux workstatio
 - **Host discovery:** reports the Linux kernel release and host machine architecture using `uname(2)`.
 - **Host profile:** explicitly identifies host-managed services and states that bare-metal kernel execution is not active.
 - **Process adapter:** starts a named executable with an explicit argument vector using `fork(2)` and `execvp(3)`; it does not invoke a shell.
-- **Desktop profile launcher:** validates Aurora, Marine, FreeXP or FreeWin11 and can launch the separately installed `chimera-desktop-shell` with a fixed argument vector. Its plan explicitly reports `linux-hosted-process` and `koronos_native_claim=false`.
+- **Desktop profile launcher:** validates Aurora, Marine, FreeXP or FreeWin11 and can launch the separately installed `octavian-desktop-shell` with a fixed argument vector. Its plan explicitly reports `linux-hosted-process` and `koronos_native_claim=false`.
 - **Exit propagation:** waits for the child, retries interrupted waits, and propagates exit status or signal-derived status.
 - **Unprivileged by default:** no sudo, raw-device writes, filesystem mounts, bootloader changes, or implicit device permissions.
 
