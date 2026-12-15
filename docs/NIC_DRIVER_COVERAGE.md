@@ -4,7 +4,7 @@ LinuxKoronos runs on the Linux host kernel. Its NIC support therefore comes
 from distribution-packaged Linux kernel modules and firmware shipped in the
 live image; it does not convert Linux modules into Koronos modules.
 
-The live image package list installs the Debian amd64 kernel and firmware for
+The live image package list installs the Debian amd64 kernel, common Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant, `iw`, `rfkill`, and the wireless regulatory database for
 common Ethernet and Wi-Fi families:
 
 - Realtek Ethernet and Wi-Fi: r8169, rtw88/rtw89 firmware families.
@@ -30,6 +30,8 @@ lspci -nnk
 lsusb
 ip -br link
 ethtool -i <interface>
+iw dev
+rfkill list
 dmesg | grep -Ei 'firmware|eth|wlan|wifi|link'
 ```
 
