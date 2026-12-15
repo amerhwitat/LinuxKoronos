@@ -248,6 +248,8 @@ jobs:
           the Debian live filesystem is byte-identical to the host-built and
           smoke-tested executable. The image still boots Debian Linux; this is
           not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
           EOF
 
       - name: Upload hosted-runtime ISO (not a native Koronos OS release)
