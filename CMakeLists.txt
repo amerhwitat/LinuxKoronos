@@ -10,6 +10,9 @@ install(TARGETS koronos-host RUNTIME DESTINATION bin)
 if(BUILD_TESTING)
   add_test(NAME host-info COMMAND koronos-host info)
   add_test(NAME host-profile COMMAND koronos-host profile)
+  add_test(NAME desktop-profile-plan COMMAND koronos-host desktop --profile aurora --plan)
+  add_test(NAME desktop-invalid-profile COMMAND koronos-host desktop --profile invalid --plan)
+  set_tests_properties(desktop-invalid-profile PROPERTIES WILL_FAIL TRUE)
 endif()
 
 # Optional VoiceConnect P2P client profile and desktop launcher. The app binary
