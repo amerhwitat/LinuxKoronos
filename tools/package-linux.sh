@@ -5,16 +5,22 @@ BUILD_DIR="${BUILD_DIR:-$ROOT/build}"
 VERSION="${VERSION:-0.1.0}"
 ARCH="$(uname -m)"
 BIN="$BUILD_DIR/koronos-host"
+DITHER_BIN="$BUILD_DIR/chm-dither"
 [[ -x "$BIN" ]] || { echo "missing built runtime: $BIN" >&2; exit 1; }
+[[ -x "$DITHER_BIN" ]] || { echo "missing built dither utility: $DITHER_BIN" >&2; exit 1; }
 OUT="$ROOT/dist"
 STAGE="$OUT/LinuxKoronos-$VERSION-linux-$ARCH"
 rm -rf "$STAGE"
-install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos" "$STAGE/share/fonts/chimera-ar-en" "$STAGE/share/applications" "$STAGE/share/icons/hicolor/scalable/apps" "$STAGE/share/voiceconnect"
+install -d "$STAGE/bin" "$STAGE/share/doc/LinuxKoronos" "$STAGE/share/fonts/chimera-ar-en" "$STAGE/share/applications" "$STAGE/share/icons/hicolor/scalable/apps" "$STAGE/share/voiceconnect" "$STAGE/share/chimera/network" "$STAGE/share/man/man1"
 FONT_STAGE="$BUILD_DIR/fonts/ar-en"
 bash "$ROOT/tools/build-arabic-font-pack.sh" "$FONT_STAGE"
 (cd "$FONT_STAGE" && sha256sum -c SHA256SUMS)
 cp -a "$FONT_STAGE/." "$STAGE/share/fonts/chimera-ar-en/"
 install -m 0755 "$BIN" "$STAGE/bin/koronos-host"
+install -m 0755 "$DITHER_BIN" "$STAGE/bin/chm-dither"
+install -m 0755 "$ROOT/tools/chimera-node-mesh.py" "$STAGE/bin/chm-node-mesh"
+install -m 0644 "$ROOT/data/network/peers.json" "$ROOT/data/network/models.json" "$ROOT/data/network/drivers.json" "$STAGE/share/chimera/network/"
+install -m 0644 "$ROOT/docs/man/chm-dither.1" "$STAGE/share/man/man1/"
 install -m 0644 "$ROOT/packaging/voiceconnect-p2p.desktop" "$STAGE/share/applications/voiceconnect-p2p.desktop"
 # Brand/avatar resources are staged even when the optional native client is not bundled.
 install -m 0644 "$ROOT/voice/assets/voiceconnect-app-icon.svg" "$STAGE/share/icons/hicolor/scalable/apps/voiceconnect.svg"
@@ -27,7 +33,7 @@ LinuxKoronos hosted runtime
 ---------------------------
 Run: ./bin/koronos-host info
      ./bin/koronos-host profile
-     ./bin/koronos-host run -- PROGRAM [ARG ...]
+     ./bin/koronos-host run -- PROGRAM [ARG ...]\n     ./bin/chm-dither --self-test\n     ./bin/chm-node-mesh map
 
 This is an unprivileged Linux-hosted process adapter. Linux remains the kernel.
 It does not boot bare-metal Koronos or install/flash a mobile operating system.
