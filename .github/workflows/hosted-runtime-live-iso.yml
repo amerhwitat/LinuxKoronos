@@ -36,6 +36,15 @@ jobs:
 
       - name: Install build and live-media tools
         run: |
+          # Hosted runners may include the Microsoft package feed, which can
+          # transiently return 403 and abort apt-get update even though this
+          # image uses only Ubuntu archive packages. Disable that unrelated
+          # feed for this job; do not weaken signature checks or apt errors.
+          while IFS= read -r -d '' source; do
+            if sudo grep -q 'packages.microsoft.com' "$source"; then
+              sudo mv "$source" "${source}.disabled"
+            fi
+          done < <(find /etc/apt/sources.list.d -maxdepth 1 -type f -print0)
           sudo apt-get update
           sudo apt-get install -y cmake g++ make live-build debootstrap squashfs-tools xorriso debian-archive-keyring isolinux syslinux-common syslinux-utils librsvg2-bin cpio
           # live-build may remove host syslinux packages during lb binary.
