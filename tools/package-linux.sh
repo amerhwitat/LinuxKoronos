@@ -35,7 +35,7 @@ Run: ./bin/koronos-host info
      ./bin/koronos-host profile
      ./bin/koronos-host run -- PROGRAM [ARG ...]
      ./bin/chm-dither --self-test
-     ./bin/chm-node-mesh map\n     ./bin/chm-dither --self-test\n     ./bin/chm-node-mesh map
+     ./bin/chm-node-mesh map
 
 This is an unprivileged Linux-hosted process adapter. Linux remains the kernel.
 It does not boot bare-metal Koronos or install/flash a mobile operating system.
