@@ -234,6 +234,48 @@ jobs:
           test -s "$squashfs"
           unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
           cmp --silent build/koronos-host "$extracted"
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "network-manager",
+              "wpasupplicant",
+              "ethtool",
+          }
+          installed = set()
+          for paragraph in text.split("\\n\\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
           sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
           cat > linuxkoronos-iso-boundary.txt <<'EOF'
           ISO payload verification passed: /usr/local/bin/koronos-host inside
