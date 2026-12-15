@@ -7,6 +7,7 @@ LinuxKoronos is a hosted Koronos runtime for Linux builders and Linux workstatio
 - **Host discovery:** reports the Linux kernel release and host machine architecture using `uname(2)`.
 - **Host profile:** explicitly identifies host-managed services and states that bare-metal kernel execution is not active.
 - **Process adapter:** starts a named executable with an explicit argument vector using `fork(2)` and `execvp(3)`; it does not invoke a shell.
+- **Desktop profile launcher:** validates Aurora, Marine, FreeXP or FreeWin11 and can launch the separately installed `chimera-desktop-shell` with a fixed argument vector. Its plan explicitly reports `linux-hosted-process` and `koronos_native_claim=false`.
 - **Exit propagation:** waits for the child, retries interrupted waits, and propagates exit status or signal-derived status.
 - **Unprivileged by default:** no sudo, raw-device writes, filesystem mounts, bootloader changes, or implicit device permissions.
 
@@ -30,6 +31,8 @@ The Linux builder workflow uses Ubuntu 24.04, warnings-as-errors, CTest, process
 koronos-host info
 koronos-host profile
 koronos-host run -- /usr/bin/id -u
+koronos-host desktop --profile aurora --plan
+koronos-host desktop --profile marine --launch
 ```
 
 Install the binary under `~/.local/bin` or `/usr/local/bin`. The Linux package also installs a credential-free `share/voiceconnect/voiceconnect.json` profile and an optional `share/applications/voiceconnect-p2p.desktop` launcher for the separately installed VoiceConnect desktop client. The client executable must be installed independently and available as `voiceconnect`; LinuxKoronos does not bundle it or provide WebRTC/media transport. See [VoiceConnect ICE/TURN integration](docs/VOICECONNECT_ICE_TURN_INTEGRATION.md) for the authenticated rendezvous, ephemeral TURN credential, peer-approval and acceptance contract. An optional user systemd probe unit is provided at `packaging/systemd/koronos-host-info.service`; it reports host runtime information and is not a long-running init replacement.
@@ -47,7 +50,7 @@ Linux bootloader → Linux kernel → systemd / user session
                          Linux-managed processes
 ```
 
-The current host runtime does not replace Linux's kernel, scheduler, VFS, networking stack, device drivers, or systemd. A future Koronos host ABI/service layer can be added behind this boundary with separately versioned contracts.
+The current host runtime does not replace Linux's kernel, scheduler, VFS, networking stack, device drivers, or systemd. The desktop profile launcher is only an opt-in Linux process wrapper; it does not create a Koronos-native compositor, kernel session, or display/input driver. A future Koronos host ABI/service layer can be added behind this boundary with separately versioned contracts.
 
 ### Native Koronos upstream integration boundary
 
