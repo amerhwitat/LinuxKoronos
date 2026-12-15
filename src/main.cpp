@@ -38,7 +38,7 @@ int desktop_command(int argc, char** argv) {
     } else if (arg == "--help" || arg == "-h") {
       std::cout << "usage: koronos-host desktop --profile {aurora|marine|freexp|freewin11} (--plan|--launch)\n"
                 << "  --plan   report the host launcher contract without starting a process\n"
-                << "  --launch start chimera-desktop-shell when it is installed on PATH\n";
+                << "  --launch start octavian-desktop-shell when it is installed on PATH\n";
       return 0;
     } else {
       std::cerr << "desktop: unknown or incomplete option: " << arg << '\n';
@@ -56,20 +56,20 @@ int desktop_command(int argc, char** argv) {
   }
   if (plan) {
     std::cout << "profile=" << selected << '\n'
-              << "provider=chimera-desktop-shell\n"
+              << "provider=octavian-desktop-shell\n"
               << "execution=linux-hosted-process\n"
               << "koronos_native_claim=false\n";
     return 0;
   }
   std::string profile_arg = "--desktop=" + selected;
   char* child_argv[] = {
-      const_cast<char*>("chimera-desktop-shell"),
+      const_cast<char*>("octavian-desktop-shell"),
       profile_arg.data(),
       nullptr
   };
   execvp(child_argv[0], child_argv);
   const int exec_error = errno;
-  std::cerr << "desktop: chimera-desktop-shell unavailable: "
+  std::cerr << "desktop: octavian-desktop-shell unavailable: "
             << std::strerror(exec_error) << '\n';
   return exec_error == ENOENT ? 127 : 126;
 }
