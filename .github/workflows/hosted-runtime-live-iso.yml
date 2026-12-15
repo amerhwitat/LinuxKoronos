@@ -252,7 +252,6 @@ jobs:
               "firmware-bnx2",
               "firmware-bnx2x",
               "firmware-qlogic",
-              "network-manager",
               "wpasupplicant",
               "iw",
               "rfkill",
