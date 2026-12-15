@@ -52,7 +52,7 @@ Compilation and browser previews do not prove host runtime acceptance or hardwar
 
 - Main head at audit: 90f0cd2fb85a9c4e7083591bbba50c28fee4160b.
 - Open PRs include #35 (Linux-hosted NIC bootstrap), #37 (desktop GUI/package artifacts), #38 (model-training audit), and #36 (shared contract sync).
-- Latest Linux builder and hosted-runtime ISO workflows reported action_required; earlier candidate runs succeeded. Resolve required GitHub Actions approval and inspect resulting job logs before acceptance.
+- The Linux builder/hosted-runtime CI run [49486029731](https://github.com/amerhwitat/LinuxKoronos/actions/runs/49486029731) completed successfully on 2026-12-15; see the CI evidence section below. This is hosted-runtime packaging evidence, not a freestanding ISO or hardware acceptance.
 - Keep LinuxKoronos host-runtime evidence separate from ChimeraIIOS/OctavianOS native-kernel evidence.
 
 ## Change control
