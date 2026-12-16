@@ -23,6 +23,57 @@ int profile() {
             << "bare_metal_kernel=false\n";
   return 0;
 }
+int desktop_command(int argc, char** argv) {
+  std::string selected;
+  bool plan = false;
+  bool launch = false;
+  for (int i = 2; i < argc; ++i) {
+    const std::string arg(argv[i]);
+    if (arg == "--profile" && i + 1 < argc) {
+      selected = argv[++i];
+    } else if (arg == "--plan") {
+      plan = true;
+    } else if (arg == "--launch") {
+      launch = true;
+    } else if (arg == "--help" || arg == "-h") {
+      std::cout << "usage: koronos-host desktop --profile {aurora|marine|freexp|freewin11} (--plan|--launch)\n"
+                << "  --plan   report the host launcher contract without starting a process\n"
+                << "  --launch start octavian-desktop-shell when it is installed on PATH\n";
+      return 0;
+    } else {
+      std::cerr << "desktop: unknown or incomplete option: " << arg << '\n';
+      return 2;
+    }
+  }
+  if (selected != "aurora" && selected != "marine" &&
+      selected != "freexp" && selected != "freewin11") {
+    std::cerr << "desktop: a supported --profile is required\n";
+    return 2;
+  }
+  if (plan == launch) {
+    std::cerr << "desktop: choose exactly one of --plan or --launch\n";
+    return 2;
+  }
+  if (plan) {
+    std::cout << "profile=" << selected << '\n'
+              << "provider=octavian-desktop-shell\n"
+              << "execution=linux-hosted-process\n"
+              << "koronos_native_claim=false\n";
+    return 0;
+  }
+  std::string profile_arg = "--desktop=" + selected;
+  char* child_argv[] = {
+      const_cast<char*>("octavian-desktop-shell"),
+      profile_arg.data(),
+      nullptr
+  };
+  execvp(child_argv[0], child_argv);
+  const int exec_error = errno;
+  std::cerr << "desktop: octavian-desktop-shell unavailable: "
+            << std::strerror(exec_error) << '\n';
+  return exec_error == ENOENT ? 127 : 126;
+}
+
 int run_command(int argc, char** argv) {
   if (argc < 4 || std::string(argv[2]) != "--") {
     std::cerr << "usage: koronos-host run -- PROGRAM [ARG ...]\n"; return 2;
@@ -50,12 +101,13 @@ int run_command(int argc, char** argv) {
 }
 int main(int argc, char** argv) {
   if (argc < 2 || std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h") {
-    std::cout << "usage: koronos-host {info|profile|run -- PROGRAM [ARG ...]}\n";
+    std::cout << "usage: koronos-host {info|profile|desktop --profile ID (--plan|--launch)|run -- PROGRAM [ARG ...]}\n";
     return argc < 2 ? 2 : 0;
   }
   const std::string cmd(argv[1]);
   if (cmd == "info") return info();
   if (cmd == "profile") return profile();
+  if (cmd == "desktop") return desktop_command(argc, argv);
   if (cmd == "run") return run_command(argc, argv);
   std::cerr << "unknown command: " << cmd << '\n'; return 2;
 }
