@@ -1,0 +1,29 @@
+{
+  "schema": "VOICEConnect-DISCOVERY-1",
+  "directory": {
+    "url": "",
+    "authentication": "bearer",
+    "requires_explicit_user_action": true,
+    "discoverable_rooms_only": true,
+    "redirect_policy": "reject",
+    "cache_ttl_ms": 300000,
+    "peer_publication_requires_opt_in": true,
+    "peer_list_exposes_addresses": false,
+    "room_publication_requires_opt_in": true
+  },
+  "network": {
+    "address_family_default": "ipv4",
+    "ipv6_fallback": "opt-in",
+    "stun": "operator-configured",
+    "turn": "operator-configured-authenticated-only",
+    "open_proxy_discovery": false,
+    "free_vpn_harvesting": false
+  },
+  "privacy": {
+    "persist_bearer_token": false,
+    "persist_public_address_without_opt_in": false,
+    "rnn_raw_ip_input": false,
+    "rnn_credentials_input": false,
+    "rnn_chat_content_input": false
+  }
+}

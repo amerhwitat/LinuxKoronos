@@ -1,0 +1,26 @@
+# LinuxKoronos is Linux-hosted: these are Debian Linux kernel drivers/firmware,
+# not Koronos-native modules.
+linux-image-amd64
+firmware-linux
+firmware-realtek
+firmware-iwlwifi
+firmware-atheros
+firmware-brcm80211
+firmware-qcom-soc
+firmware-libertas
+firmware-misc-nonfree
+firmware-bnx2
+firmware-bnx2x
+firmware-cavium
+firmware-myricom
+firmware-netronome
+firmware-netxen
+firmware-qlogic
+firmware-ti-connectivity
+wpasupplicant
+iw
+rfkill
+wireless-regdb
+ethtool
+pciutils
+usbutils
