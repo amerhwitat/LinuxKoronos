@@ -1,0 +1,333 @@
+{
+  "schema": "KORONOS-NEURAL-TRAINING-RUNS-1",
+  "repository": "amerhwitat/LinuxKoronos",
+  "updated_utc": "2026-12-15",
+  "runs": [
+    {
+      "run_id": 49399481138,
+      "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49399481138",
+      "status": "trained-and-roundtrip-validated",
+      "model_family": "RNN",
+      "architecture": "character-level vanilla RNN",
+      "model_file": "data/neural/trained-knowledge-rnn.json",
+      "checkpoint_sha256": "96d463aa6836d376e87e32d8c5b881d52c80575896984dbbc46b4bae31299538",
+      "dataset_sha256": "4c8bbb8301592f80823cde655d60fefffc6bed28aa29220b6d6a7f0889d23f5a",
+      "training": {
+        "training_sequences": 229,
+        "vocabulary": 67,
+        "hidden_size": 16,
+        "epochs": 24,
+        "loss_first": null,
+        "loss_last": 3.092491307595777,
+        "seed": 17
+      },
+      "scope": "advisory application knowledge-text scoring only; no execution authority"
+    },
+    {
+      "run_id": 49399791783,
+      "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49399791783",
+      "status": "trained-and-roundtrip-validated",
+      "model_family": "RNN",
+      "architecture": "character-level vanilla RNN",
+      "model_file": "data/neural/trained-knowledge-rnn.json",
+      "checkpoint_sha256": "d61e18450aa0350bb448796d6ce1bb2bc5e3f160b6361b89bb0e19890f8f7f16",
+      "dataset_sha256": "4c8bbb8301592f80823cde655d60fefffc6bed28aa29220b6d6a7f0889d23f5a",
+      "training": {
+        "training_sequences": 64,
+        "vocabulary": 58,
+        "hidden_size": 16,
+        "epochs": 12,
+        "loss_first": null,
+        "loss_last": 2.639929149386473,
+        "seed": 17
+      },
+      "scope": "advisory application knowledge-text scoring only; no execution authority"
+    },
+    {
+      "run_id": 49400087543,
+      "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49400087543",
+      "status": "trained-and-roundtrip-validated",
+      "model_family": "RNN",
+      "architecture": "character-level vanilla RNN",
+      "model_file": "data/neural/trained-knowledge-rnn.json",
+      "checkpoint_sha256": "87a1a71969853997da2f41e322ea58c97e0c6f76f7a4124933539ae176b9de88",
+      "dataset_sha256": "4c8bbb8301592f80823cde655d60fefffc6bed28aa29220b6d6a7f0889d23f5a",
+      "training": {
+        "training_sequences": 64,
+        "vocabulary": 58,
+        "hidden_size": 16,
+        "epochs": 12,
+        "loss_first": 3.5332875781055724,
+        "loss_last": 2.639929149386473,
+        "seed": 17
+      },
+      "scope": "advisory application knowledge-text scoring only; no execution authority"
+    },
+    {
+      "run_id": 49400687949,
+      "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49400687949",
+      "status": "trained-and-roundtrip-validated",
+      "model_family": "RNN",
+      "architecture": "character-level vanilla RNN",
+      "model_file": "data/neural/trained-knowledge-rnn.json",
+      "checkpoint_sha256": "06fa7e5dfebdfc2b2d8d3942aa3bb5c596e9ebdc775499e3ef30bf8218a3a0be",
+      "dataset_sha256": "9ce2b39d023aa6dc3800dde84912f38c0d39c24813ea1a4d53cae2fcf8edff31",
+      "training": {
+        "training_sequences": 64,
+        "vocabulary": 55,
+        "hidden_size": 16,
+        "epochs": 12,
+        "loss_first": 3.435829633239541,
+        "loss_last": 2.586463884737907,
+        "seed": 17
+      },
+      "scope": "advisory application knowledge-text scoring only; no execution authority"
+    },
+    {
+      "run_id": 49400697012,
+      "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49400697012",
+      "status": "trained-and-roundtrip-validated",
+      "model_family": "RNN",
+      "architecture": "character-level vanilla RNN",
+      "model_file": "data/neural/trained-knowledge-rnn.json",
+      "checkpoint_sha256": "ce39109201ce882dd49b0fd33ea48c585ad073f52ed415ca6ded8fc9fefd2187",
+      "dataset_sha256": "144b6621400a696a64d76a228a1d1b5046396d4ad97443f4b5bc091029a0a6de",
+      "training": {
+        "training_sequences": 64,
+        "vocabulary": 59,
+        "hidden_size": 16,
+        "epochs": 12,
+        "loss_first": 3.5083122124406385,
+        "loss_last": 2.5747900500474294,
+        "seed": 17
+      },
+      "scope": "advisory application knowledge-text scoring only; no execution authority"
+    },
+    {
+      "run_id": 49401272302,
+      "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49401272302",
+      "status": "trained-and-roundtrip-validated",
+      "model_family": "RNN",
+      "architecture": "character-level vanilla RNN",
+      "model_file": "data/neural/trained-knowledge-rnn.json",
+      "checkpoint_sha256": "ce39109201ce882dd49b0fd33ea48c585ad073f52ed415ca6ded8fc9fefd2187",
+      "dataset_sha256": "144b6621400a696a64d76a228a1d1b5046396d4ad97443f4b5bc091029a0a6de",
+      "training": {
+        "training_sequences": 64,
+        "vocabulary": 59,
+        "hidden_size": 16,
+        "epochs": 12,
+        "loss_first": 3.5083122124406385,
+        "loss_last": 2.5747900500474294,
+        "seed": 17
+      },
+      "scope": "advisory application knowledge-text scoring only; no execution authority"
+    }
+  ],
+  "model_families": {
+    "RNN": {
+      "status": "trained-and-roundtrip-validated",
+      "notes": "Local application-specific character-level RNN; see latest_local_knowledge_rnn for run, corpus and checkpoint hashes."
+    },
+    "LLM": {
+      "status": "not-trained",
+      "notes": "No bundled weights or fine-tuning run verified."
+    },
+    "deep_learning": {
+      "status": "not-trained",
+      "notes": "No validated trained weights or benchmark verified."
+    },
+    "reinforcement_learning": {
+      "status": "not-trained",
+      "notes": "No reviewed environment, reward specification, training dataset, or validated policy verified."
+    }
+  },
+  "evidence_boundary": "Hosted Linux runtime and catalogue validation do not certify freestanding Koronos model inference or production OS readiness.",
+  "audit_date": "2026-12-15",
+  "repository_scan": {
+    "date": "2026-12-15",
+    "model_families": [
+      "RNN",
+      "LLM",
+      "deep_learning",
+      "reinforcement_learning"
+    ],
+    "policy": "Record only runs with reproducible dataset provenance, checkpoint hashes, metrics, and validation. Do not synthesize training evidence.",
+    "status_summary": "No local trained model artifacts or validated training runs found in this repository; all four model families remain untrained locally."
+  },
+  "shared_curated_dataset": {
+    "path": "data/neural/shared_curated_knowledge.json",
+    "dataset_id": "amerhwitat-cross-app-reference-knowledge-2026-12",
+    "records": 7,
+    "sources": 7,
+    "status": "expanded-app-domain-corpus-awaiting-local-training",
+    "note": "Local training workflow added; only its completed run and checkpoint hashes may be recorded as trained."
+  },
+  "training_pipeline": {
+    "trainer": "tools/cognition/trainable_rnn_lm.py",
+    "epochs": 12,
+    "hidden_size": 16,
+    "seed": 17,
+    "objective": "next-character prediction",
+    "scope": "small character-level vanilla RNN; advisory scoring only; not an LLM, semantic reasoner, or command authority",
+    "checkpoint_path": "data/neural/trained-knowledge-rnn.json",
+    "validation": [
+      "unit-tests",
+      "checkpoint-roundtrip",
+      "domain-score-smoke",
+      "dataset-and-checkpoint-sha256"
+    ],
+    "max_sequences": 64
+  },
+  "latest_training_attempt": {
+    "run_id": 49399481138,
+    "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49399481138",
+    "status": "completed",
+    "checkpoint_created": true,
+    "metrics": {
+      "training_sequences": 229,
+      "vocabulary": 67,
+      "hidden_size": 16,
+      "epochs": 24,
+      "loss_first": null,
+      "loss_last": 3.092491307595777,
+      "seed": 17
+    },
+    "checkpoint_sha256": "96d463aa6836d376e87e32d8c5b881d52c80575896984dbbc46b4bae31299538",
+    "updated_utc": "2026-12-15"
+  },
+  "latest_local_knowledge_rnn": {
+    "run_id": 49401272302,
+    "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49401272302",
+    "status": "trained-and-roundtrip-validated",
+    "model_family": "RNN",
+    "architecture": "character-level vanilla RNN",
+    "model_file": "data/neural/trained-knowledge-rnn.json",
+    "checkpoint_sha256": "ce39109201ce882dd49b0fd33ea48c585ad073f52ed415ca6ded8fc9fefd2187",
+    "dataset_sha256": "144b6621400a696a64d76a228a1d1b5046396d4ad97443f4b5bc091029a0a6de",
+    "training": {
+      "training_sequences": 64,
+      "vocabulary": 59,
+      "hidden_size": 16,
+      "epochs": 12,
+      "loss_first": 3.5083122124406385,
+      "loss_last": 2.5747900500474294,
+      "seed": 17
+    },
+    "scope": "advisory application knowledge-text scoring only; no execution authority"
+  },
+  "cnn_runs": [
+    {
+      "run_id": 49401272302,
+      "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49401272302",
+      "status": "trained-and-validation-checked",
+      "model_family": "CNN",
+      "architecture": "4-filter 2D convolution + ReLU + 2x2 max-pooling + dense classifier",
+      "checkpoint": "data/neural/trained-toy-cnn.json",
+      "checkpoint_sha256": "323476475e69483161d4d2dd631b9de77748e2a0e231fdb38797fccff3b8fcee",
+      "metrics": {
+        "seed": 19,
+        "epochs": 30,
+        "training_samples": 180,
+        "validation_samples": 90,
+        "classes": [
+          "horizontal-line",
+          "vertical-line",
+          "diagonal-line"
+        ],
+        "initial_loss": 1.084049595726861,
+        "final_loss": 0.09338318374421861,
+        "validation_accuracy": 1.0,
+        "loss_history": [
+          1.084049595726861,
+          1.0496825642055936,
+          1.0150100284152561,
+          0.9694339752197265,
+          0.9132515907287597,
+          0.8446828312344021,
+          0.760707081688775,
+          0.6776684231228298,
+          0.6034506532880995,
+          0.5297782950931125,
+          0.4656833118862576,
+          0.4121800422668457,
+          0.3674466609954834,
+          0.3259680218166775,
+          0.2925059742397732,
+          0.26440181467268203,
+          0.23941249052683514,
+          0.21814476648966472,
+          0.1994797945022583,
+          0.1830273469289144,
+          0.16926054954528807,
+          0.15611856513553196,
+          0.14506539901097615,
+          0.13529037104712593,
+          0.12630086872312757,
+          0.11816987991333008,
+          0.11112738053003947,
+          0.1046400162908766,
+          0.09878546396891276,
+          0.09338318374421861
+        ],
+        "dataset": "deterministically generated 8x8 synthetic geometric patterns",
+        "scope": "CNN pipeline smoke model only; not trained on application user data"
+      },
+      "scope": "synthetic geometric-pattern smoke task only; not application user-data training"
+    }
+  ],
+  "latest_cnn_training_attempt": {
+    "run_id": 49401272302,
+    "run_url": "https://github.com/amerhwitat/LinuxKoronos/actions/runs/49401272302",
+    "status": "trained-and-validation-checked",
+    "checkpoint_sha256": "323476475e69483161d4d2dd631b9de77748e2a0e231fdb38797fccff3b8fcee",
+    "metrics": {
+      "seed": 19,
+      "epochs": 30,
+      "training_samples": 180,
+      "validation_samples": 90,
+      "classes": [
+        "horizontal-line",
+        "vertical-line",
+        "diagonal-line"
+      ],
+      "initial_loss": 1.084049595726861,
+      "final_loss": 0.09338318374421861,
+      "validation_accuracy": 1.0,
+      "loss_history": [
+        1.084049595726861,
+        1.0496825642055936,
+        1.0150100284152561,
+        0.9694339752197265,
+        0.9132515907287597,
+        0.8446828312344021,
+        0.760707081688775,
+        0.6776684231228298,
+        0.6034506532880995,
+        0.5297782950931125,
+        0.4656833118862576,
+        0.4121800422668457,
+        0.3674466609954834,
+        0.3259680218166775,
+        0.2925059742397732,
+        0.26440181467268203,
+        0.23941249052683514,
+        0.21814476648966472,
+        0.1994797945022583,
+        0.1830273469289144,
+        0.16926054954528807,
+        0.15611856513553196,
+        0.14506539901097615,
+        0.13529037104712593,
+        0.12630086872312757,
+        0.11816987991333008,
+        0.11112738053003947,
+        0.1046400162908766,
+        0.09878546396891276,
+        0.09338318374421861
+      ],
+      "dataset": "deterministically generated 8x8 synthetic geometric patterns",
+      "scope": "CNN pipeline smoke model only; not trained on application user data"
+    }
+  }
+}
