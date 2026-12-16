@@ -1,0 +1,36 @@
+{
+  "$schema": "LINUXKORONOS-VOICECONNECT-1",
+  "name": "LinuxKoronos VoiceConnect profile",
+  "client": "VoiceConnect-P2P external application",
+  "signaling": {
+    "url": "",
+    "ticket_endpoint": "",
+    "protocols": [
+      "chm-vc-signal-1"
+    ],
+    "require_ticket": true,
+    "auto_connect": false,
+    "requires_explicit_connect": true
+  },
+  "ice": {
+    "ice_transport_policy": "all",
+    "ice_servers": [],
+    "credentials_endpoint": "",
+    "turn_only_profile": {
+      "ice_transport_policy": "relay",
+      "ice_servers": []
+    }
+  },
+  "security": {
+    "auth_token_provider": "Linux desktop secret service / application session provider",
+    "persist_turn_credentials": false,
+    "require_peer_approval": true,
+    "allow_unauthenticated_turn": false
+  },
+  "media": {
+    "audio": true,
+    "video": false,
+    "require_user_consent": true
+  },
+  "note": "LinuxKoronos remains a Linux-hosted Koronos runtime. VoiceConnect is installed separately; configure operator-owned rendezvous and coturn endpoints. Never commit live credentials."
+}

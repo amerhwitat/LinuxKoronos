@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "id": "koronos.linux-host.graphical-startup",
+  "platform": "linux-hosted-runtime",
+  "status": "integration-contract-only",
+  "release_gate": "blocked-until-packaged-session-units-and-real-display-remote-access-tests-pass",
+  "trigger": "host-graphical-session-ready",
+  "prompt_is_desktop_ready": false,
+  "prompt_is_terminal_fallback": true,
+  "sequence": [
+    {
+      "id": "display",
+      "action": "use-host-display-manager-or-explicit-user-Xorg-session",
+      "status": "host-owned"
+    },
+    {
+      "id": "sshd",
+      "action": "start-sshd-only-when-explicitly-enabled-and-host-auth-is-configured",
+      "status": "not-packaged",
+      "default_enabled": false
+    },
+    {
+      "id": "desktop",
+      "action": "launch-hosted-desktop-client-in-user-session",
+      "status": "host-integration-only"
+    },
+    {
+      "id": "vnc",
+      "action": "start-vnc-only-after-user-session-capture-and-input-providers-are-ready",
+      "status": "contract-only",
+      "default_enabled": false
+    },
+    {
+      "id": "ready",
+      "action": "publish-readiness-after-real-session-health-check",
+      "status": "not-implemented"
+    }
+  ],
+  "display": {
+    "preferred_mode": "host-selected",
+    "policy": "do-not-change-host-display-mode",
+    "fallback": "host-display-manager"
+  },
+  "loading_artwork": [],
+  "required_native_capabilities": [],
+  "remote_services": {
+    "ssh": {
+      "default_enabled": false,
+      "start_after": [
+        "explicit-administrator-enable",
+        "host-authentication-ready"
+      ]
+    },
+    "vnc": {
+      "default_enabled": false,
+      "start_after": [
+        "desktop-ready",
+        "capture-provider-ready",
+        "input-provider-ready",
+        "explicit-user-consent"
+      ],
+      "bind": "127.0.0.1",
+      "remote_requires": [
+        "tls-or-ssh-tunnel",
+        "authentication"
+      ]
+    }
+  }
+}

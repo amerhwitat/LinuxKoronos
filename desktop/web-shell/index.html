@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-profile="koronos" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>LinuxKoronos Desktop Preview</title>
+  <link rel="stylesheet" href="shell.css">
+</head>
+<body>
+  <div id="shell">
+    <header id="topbar">
+      <div class="brand"><span class="brand-mark">K</span><span id="brandName">Koronos</span><span class="preview-tag">Browser preview</span></div>
+      <label class="profile-label" for="profile">Desktop profile</label>
+      <select id="profile" aria-label="Desktop profile">
+        <option value="chimera">ChimeraIIOS</option>
+        <option value="octavian">OctavianOS</option>
+        <option value="aurora">Aurora</option>
+        <option value="koronos" selected>Koronos</option>
+        <option value="nova">Nova</option>
+        <option value="mobile">Mobile OS</option>
+      </select>
+      <label class="profile-label" for="wallpaper">Background</label>
+      <select id="wallpaper" aria-label="Desktop background"><option value="aurora">Aurora</option><option value="marine">Marine</option><option value="glass">Glass</option><option value="night">Night</option></select>
+      <div class="toolbar">
+        <button id="large" title="Large icons">Large</button>
+        <button id="medium" title="Medium icons">Medium</button>
+        <button id="small" title="Small icons">Small</button>
+        <button id="taskbarPosition" title="Move taskbar">Vertical taskbar</button>
+        <button id="rtl" title="Toggle right-to-left layout">عربي / RTL</button>
+        <label class="opacity-control">Opacity <input id="opacity" type="range" min="55" max="100" value="94"></label>
+      </div>
+      <div id="clock" aria-label="Local time">--:--</div>
+    </header>
+    <main id="desktop" aria-label="Desktop workspace">
+      <section id="icons" aria-label="Desktop shortcuts">
+        <button class="shortcut" data-app="files" draggable="true"><span class="glyph">📁</span><span class="shortcut-name">Files</span></button>
+        <button class="shortcut" data-app="terminal" draggable="true"><span class="glyph">⌨️</span><span class="shortcut-name">Terminal</span></button>
+        <button class="shortcut" data-app="voiceconnect" draggable="true"><span class="glyph">🎙️</span><span class="shortcut-name">VoiceConnect</span></button>
+        <button class="shortcut" data-app="browser" draggable="true"><span class="glyph">🌐</span><span class="shortcut-name">Browser</span></button>
+        <button class="shortcut" data-app="settings" draggable="true"><span class="glyph">⚙️</span><span class="shortcut-name">Settings</span></button>
+        <button class="shortcut" data-app="system" draggable="true"><span class="glyph">📊</span><span class="shortcut-name">System Monitor</span></button>
+        <button class="shortcut" data-app="help" draggable="true"><span class="glyph">📘</span><span class="shortcut-name">Help</span></button>
+      </section>
+      <section id="windows" aria-label="Open windows"></section>
+      <div id="contextMenu" role="menu" hidden>
+        <button data-action="open">Open</button>
+        <button data-action="properties">Properties</button>
+        <button data-action="small">Small icons</button>
+        <button data-action="medium">Medium icons</button>
+        <button data-action="large">Large icons</button>
+      </div>
+    </main>
+    <nav id="taskbar" aria-label="Taskbar">
+      <button id="start" class="taskbar-button" aria-label="Start menu">⊞</button>
+      <div id="running" class="running-apps"></div>
+      <div class="taskbar-tray"><span id="network">● Offline</span><span id="date"></span></div>
+    </nav>
+    <footer id="status"><span>Ready</span><span>Single click: select · Double click: open · Triple click: properties · Ctrl+wheel: resize icons</span></footer>
+  </div>
+  <script src="shell.js"></script>
+</body>
+</html>

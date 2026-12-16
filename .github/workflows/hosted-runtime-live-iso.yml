@@ -9,6 +9,9 @@ on:
       - "CMakeLists.txt"
       - "tests/**"
       - "tools/package-linux.sh"
+      - "tools/verify-nic-driver-bundle.sh"
+      - "config/package-lists/**"
+      - "docs/NIC_DRIVER_COVERAGE.md"
       - ".github/workflows/hosted-runtime-live-iso.yml"
   push:
     branches: [main]
@@ -18,6 +21,9 @@ on:
       - "CMakeLists.txt"
       - "tests/**"
       - "tools/package-linux.sh"
+      - "tools/verify-nic-driver-bundle.sh"
+      - "config/package-lists/**"
+      - "docs/NIC_DRIVER_COVERAGE.md"
       - ".github/workflows/hosted-runtime-live-iso.yml"
 
 permissions:
@@ -36,6 +42,13 @@ jobs:
 
       - name: Install build and live-media tools
         run: |
+          # Ignore an unrelated preconfigured Microsoft feed if it returns 403;
+          # this build uses Ubuntu archive packages and keeps apt verification on.
+          while IFS= read -r -d '' source; do
+            if sudo grep -q 'packages.microsoft.com' "$source"; then
+              sudo mv "$source" "${source}.disabled"
+            fi
+          done < <(find /etc/apt/sources.list.d -maxdepth 1 -type f -print0)
           sudo apt-get update
           sudo apt-get install -y cmake g++ make live-build debootstrap squashfs-tools xorriso debian-archive-keyring isolinux syslinux-common syslinux-utils librsvg2-bin cpio
           # live-build may remove host syslinux packages during lb binary.
@@ -78,6 +91,9 @@ jobs:
           SVG
           /usr/local/bin/rsvg "$RUNNER_TEMP/linuxkoronos-rsvg-smoke.svg" "$RUNNER_TEMP/linuxkoronos-rsvg-smoke.png"
           test -s "$RUNNER_TEMP/linuxkoronos-rsvg-smoke.png"
+
+      - name: Validate Linux NIC driver and firmware package manifest
+        run: bash tools/verify-nic-driver-bundle.sh
 
       - name: Build and test the Linux-hosted Koronos runtime
         run: |
@@ -218,6 +234,50 @@ jobs:
           test -s "$squashfs"
           unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
           cmp --silent build/koronos-host "$extracted"
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
           sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
           cat > linuxkoronos-iso-boundary.txt <<'EOF'
           ISO payload verification passed: /usr/local/bin/koronos-host inside

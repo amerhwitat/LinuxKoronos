@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Tk desktop front-end for the Linux-hosted Koronos process adapter."""
+from __future__ import annotations
+import os, shlex, shutil, subprocess, tkinter as tk
+from pathlib import Path
+from tkinter import messagebox, ttk
+
+def locate_runtime() -> str:
+    configured = os.environ.get("KORONOS_HOST")
+    if configured: return configured
+    found = shutil.which("koronos-host")
+    if found: return found
+    candidates = (Path(__file__).resolve().parents[1] / "build" / "koronos-host",
+                  Path(__file__).resolve().parent.parent / "bin" / "koronos-host",
+                  Path("/usr/local/bin/koronos-host"), Path("/usr/bin/koronos-host"))
+    for candidate in candidates:
+        if candidate.is_file() and os.access(candidate, os.X_OK): return str(candidate)
+    return "koronos-host"
+
+class KoronosDesktop(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title("LinuxKoronos Runtime Console")
+        self.geometry("860x620")
+        self.minsize(680, 480)
+        self.runtime = tk.StringVar(value=locate_runtime())
+        self.command = tk.StringVar(value="/usr/bin/id -u")
+        self.status = tk.StringVar(value="Ready — Linux remains the host operating system.")
+        self._build()
+        self.refresh()
+
+    def _build(self):
+        style = ttk.Style(self)
+        if "clam" in style.theme_names(): style.theme_use("clam")
+        root = ttk.Frame(self, padding=16)
+        root.pack(fill="both", expand=True)
+        ttk.Label(root, text="LinuxKoronos", font=("TkDefaultFont", 22, "bold")).pack(anchor="w")
+        ttk.Label(root, text="Hosted runtime • process adapter • unprivileged by default").pack(anchor="w", pady=(0, 12))
+        row = ttk.Frame(root); row.pack(fill="x", pady=(0, 10))
+        ttk.Label(row, text="Runtime binary").pack(side="left")
+        ttk.Entry(row, textvariable=self.runtime).pack(side="left", fill="x", expand=True, padx=8)
+        ttk.Button(row, text="Refresh", command=self.refresh).pack(side="left")
+        actions = ttk.Frame(root); actions.pack(fill="x", pady=(0, 10))
+        ttk.Button(actions, text="Host information", command=lambda: self.show("info")).pack(side="left")
+        ttk.Button(actions, text="Runtime profile", command=lambda: self.show("profile")).pack(side="left", padx=8)
+        ttk.Button(actions, text="Clear output", command=self.clear).pack(side="right")
+        self.output = tk.Text(root, wrap="word", height=18, font=("TkFixedFont", 10), state="disabled")
+        self.output.pack(fill="both", expand=True)
+        runner = ttk.LabelFrame(root, text="Run a local process through Koronos", padding=10)
+        runner.pack(fill="x", pady=(12, 8))
+        ttk.Label(runner, text="Executable and arguments (quoted arguments supported):").pack(anchor="w")
+        entry = ttk.Entry(runner, textvariable=self.command); entry.pack(fill="x", pady=6)
+        entry.bind("<Return>", lambda _event: self.run_process())
+        ttk.Button(runner, text="Run process", command=self.run_process).pack(anchor="e")
+        ttk.Label(root, textvariable=self.status, foreground="#315b86").pack(anchor="w")
+
+    def _append(self, text):
+        self.output.configure(state="normal")
+        self.output.insert("end", text.rstrip() + "\n\n")
+        self.output.see("end"); self.output.configure(state="disabled")
+
+    def clear(self):
+        self.output.configure(state="normal"); self.output.delete("1.0", "end")
+        self.output.configure(state="disabled")
+
+    def _invoke(self, args, timeout=12):
+        binary = self.runtime.get().strip()
+        if not binary: raise ValueError("Select a koronos-host executable first.")
+        return subprocess.run([binary, *args], capture_output=True, text=True, timeout=timeout, check=False)
+
+    def show(self, command):
+        try:
+            result = self._invoke([command])
+            body = result.stdout + result.stderr
+            self._append(f"$ koronos-host {command}\n{body or '(no output)'}\nexit={result.returncode}")
+            self.status.set(f"{command}: exit {result.returncode}")
+        except (OSError, subprocess.SubprocessError, ValueError) as exc:
+            messagebox.showerror("Koronos runtime error", str(exc)); self.status.set("Runtime command failed.")
+
+    def refresh(self):
+        self.show("info"); self.show("profile")
+
+    def run_process(self):
+        try:
+            argv = shlex.split(self.command.get())
+            if not argv: raise ValueError("Enter an executable and optional arguments.")
+            result = self._invoke(["run", "--", *argv], timeout=60)
+            body = result.stdout + result.stderr
+            self._append("$ koronos-host run -- " + shlex.join(argv) + "\n" +
+                         (body or "(no output)") + f"\nexit={result.returncode}")
+            self.status.set(f"Process finished with exit status {result.returncode}.")
+        except (OSError, subprocess.SubprocessError, ValueError) as exc:
+            messagebox.showerror("Process launch failed", str(exc)); self.status.set("Process launch failed.")
+
+if __name__ == "__main__":
+    KoronosDesktop().mainloop()
