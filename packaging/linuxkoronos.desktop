@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=LinuxKoronos Runtime Console
+Comment=Inspect the Linux-hosted Koronos runtime and launch local processes
+Exec=python3 /usr/share/koronos/koronos_gui.py
+TryExec=python3
+Icon=utilities-terminal
+Terminal=false
+Categories=System;Utility;

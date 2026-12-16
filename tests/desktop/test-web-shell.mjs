@@ -34,3 +34,41 @@ test('profile-specific taskbars and mobile layout exist', () => {
     assert.ok(css.includes('data-profile="' + id + '"'));
   }
 });
+
+test('single, double and triple clicks have distinct actions', () => {
+  assert.match(js, /clickCount>=3/);
+  assert.match(js, /linuxkoronos\.desktop\.doubleClickMs/);
+  assert.match(js, /function clickInterval\(\)[\s\S]{0,220}150[\s\S]{0,100}1000/);
+  assert.match(js, /linuxkoronos\.desktop\.doubleClickDistancePx/);
+  assert.match(js, /function clickDistance\(\)[\s\S]{0,180}2[\s\S]{0,100}16/);
+  assert.match(js, /lastClickPoint[\s\S]{0,240}clickDistance\(\)/);
+  assert.match(js, /clickTimer=setTimeout\([\s\S]{0,260}clickInterval\(\)/);
+  assert.match(js, /clickCount===2/);
+  assert.match(js, /showProperties\(node\)/);
+  assert.match(js, /openApp\(node\.dataset\.app\)/);
+});
+
+test('icon presets, Ctrl-wheel resizing and visible scrollbars are wired', () => {
+  for (const token of ['large:92', 'medium:56', 'small:32', 'event.ctrlKey', 'addEventListener("wheel"']) {
+    assert.ok(js.includes(token), token);
+  }
+  assert.match(css, /#desktop\s*\{[^}]*overflow:auto/s);
+  assert.match(css, /\.window \.body\s*\{[^}]*overflow:auto/s);
+  assert.match(css, /scrollbar-width:thin/);
+});
+
+test('the hosted browser preview does not claim native kernel or terminal execution', () => {
+  assert.ok(html.includes('Browser preview'));
+  assert.ok(js.includes('This browser shell does not execute host commands.'));
+  assert.ok(js.includes('not a freestanding Koronos desktop kernel'));
+});
+
+
+test('wallpaper presets are selectable and persisted', () => {
+  assert.ok(html.includes('id="wallpaper"'));
+  assert.match(js, /function setWallpaper\(name\)/);
+  assert.match(js, /localStorage\.setItem\(wallpaperKey,name\)/);
+  for (const name of ['aurora','marine','glass','night']) {
+    assert.ok(css.includes('data-wallpaper="' + name + '"'), name);
+  }
+});
