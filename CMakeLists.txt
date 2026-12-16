@@ -7,7 +7,19 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_executable(koronos-host src/main.cpp)
 target_compile_options(koronos-host PRIVATE -Wall -Wextra -Wpedantic -Werror)
 install(TARGETS koronos-host RUNTIME DESTINATION bin)
+install(FILES desktop/koronos_gui.py DESTINATION share/koronos)
+install(FILES packaging/linuxkoronos.desktop DESTINATION share/applications)
 if(BUILD_TESTING)
   add_test(NAME host-info COMMAND koronos-host info)
   add_test(NAME host-profile COMMAND koronos-host profile)
+  add_test(NAME desktop-profile-plan COMMAND koronos-host desktop --profile aurora --plan)
+  add_test(NAME desktop-invalid-profile COMMAND koronos-host desktop --profile invalid --plan)
+  set_tests_properties(desktop-invalid-profile PROPERTIES WILL_FAIL TRUE)
 endif()
+
+# Optional VoiceConnect P2P client profile and desktop launcher. The app binary
+# is installed separately; this package never embeds credentials or a relay.
+install(FILES packaging/voiceconnect/voiceconnect.json
+        DESTINATION share/voiceconnect)
+install(FILES packaging/voiceconnect/voiceconnect-p2p.desktop
+        DESTINATION share/applications)
