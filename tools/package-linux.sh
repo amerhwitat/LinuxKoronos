@@ -28,6 +28,11 @@ install -d "$STAGE/share/voiceconnect/icons"
 cp -a "$ROOT/voice/assets/icons/." "$STAGE/share/voiceconnect/icons/"
 install -m 0644 "$ROOT/README.md" "$STAGE/share/doc/LinuxKoronos/README.md"
 install -m 0644 "$ROOT/LICENSE" "$STAGE/share/doc/LinuxKoronos/LICENSE"
+if [[ -f "$ROOT/packaging/voiceconnect/voiceconnect-p2p" ]]; then
+  install -m 0755 "$ROOT/packaging/voiceconnect/voiceconnect-p2p" "$STAGE/bin/voiceconnect-p2p"
+  install -m 0644 "$ROOT/packaging/voiceconnect/voiceconnect-p2p.desktop" "$STAGE/share/applications/voiceconnect-p2p.desktop"
+  install -m 0644 "$ROOT/packaging/voiceconnect/README.md" "$STAGE/share/doc/LinuxKoronos/VOICECONNECT.md"
+fi
 cat > "$STAGE/README-INSTALL.txt" <<'EOF'
 LinuxKoronos hosted runtime
 ---------------------------
