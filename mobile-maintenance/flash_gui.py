@@ -81,7 +81,7 @@ class App(tk.Tk):
             return
         self._log_now(s)
     def _log_now(self,s):
-        self.out.configure(state="normal"); self.out.insert("end",str(s).rstrip()+"\\n"); self.out.see("end"); self.out.configure(state="disabled")
+        self.out.configure(state="normal"); self.out.insert("end",str(s).rstrip()+"\n"); self.out.see("end"); self.out.configure(state="disabled")
     def refresh(self):
         self.device=None; self.verified=None; self.flashbtn.configure(state="disabled"); found=[]
         if shutil.which("adb"):
