@@ -12,6 +12,8 @@ on:
       - "tools/verify-nic-driver-bundle.sh"
       - "config/package-lists/**"
       - "docs/NIC_DRIVER_COVERAGE.md"
+      - "docs/FIRMWARE-BOOT-MAP.md"
+      - "tests/boot/test-firmware-map.sh"
       - ".github/workflows/hosted-runtime-live-iso.yml"
   push:
     branches: [main]
@@ -94,6 +96,9 @@ jobs:
 
       - name: Validate Linux NIC driver and firmware package manifest
         run: bash tools/verify-nic-driver-bundle.sh
+
+      - name: Validate BIOS/UEFI map and Linux-hosted graphics boundary
+        run: bash tests/boot/test-firmware-map.sh
 
       - name: Build and test the Linux-hosted Koronos runtime
         run: |
