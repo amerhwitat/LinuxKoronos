@@ -31,8 +31,26 @@ class App(tk.Tk):
         self.geometry("900x620"); self.minsize(760,520)
         self.device=None; self.devices=[]; self.manifest=None; self.package=None; self.verified=None
         self.ui_queue=queue.Queue()
-        self.after(50,self._drain_ui_queue)
         self.ui(); self.log("Ready. Connect an Android device; install platform-tools.")
+        self.after(50,self._drain_ui_queue)
+    def post_ui(self, callback):
+        """Schedule a callable on Tk's main thread."""
+        self.ui_queue.put(callback)
+    def _drain_ui_queue(self):
+        """Drain worker-thread messages and callbacks on Tk's main thread."""
+        try:
+            while True:
+                item=self.ui_queue.get_nowait()
+                try:
+                    if callable(item):
+                        item()
+                    else:
+                        self._log_now(item)
+                except Exception as exc:
+                    self._log_now("UI callback error: "+str(exc))
+        except queue.Empty:
+            pass
+        self.after(50,self._drain_ui_queue)
     def ui(self):
         f=ttk.Frame(self,padding=14); f.pack(fill="both",expand=True)
         ttk.Label(f,text="Mobile Maintenance",font=("Segoe UI",20,"bold")).pack(anchor="w")
@@ -47,10 +65,23 @@ class App(tk.Tk):
         ttk.Button(actions,text="Verify package",command=self.verify).pack(side="left")
         self.flashbtn=ttk.Button(actions,text="Flash verified package",command=self.flash,state="disabled"); self.flashbtn.pack(side="left",padx=8)
         ttk.Label(f,text="Verbose activity log").pack(anchor="w")
-        self.out=tk.Text(f,height=22,wrap="word",state="disabled"); self.out.pack(fill="both",expand=True)
+        logframe=ttk.Frame(f); logframe.pack(fill="both",expand=True)
+        self.out=tk.Text(logframe,height=22,wrap="none",state="disabled")
+        ybar=ttk.Scrollbar(logframe,orient="vertical",command=self.out.yview)
+        xbar=ttk.Scrollbar(logframe,orient="horizontal",command=self.out.xview)
+        self.out.configure(yscrollcommand=ybar.set,xscrollcommand=xbar.set)
+        self.out.grid(row=0,column=0,sticky="nsew")
+        ybar.grid(row=0,column=1,sticky="ns")
+        xbar.grid(row=1,column=0,sticky="ew")
+        logframe.rowconfigure(0,weight=1); logframe.columnconfigure(0,weight=1)
         ttk.Label(f,text="Back up contacts and app data with OEM/cloud tools first; raw flashing may erase data.").pack(anchor="w",pady=(8,0))
     def log(self,s):
-        self.out.configure(state="normal"); self.out.insert("end",str(s).rstrip()+"\n"); self.out.see("end"); self.out.configure(state="disabled")
+        if threading.current_thread() is not threading.main_thread():
+            self.ui_queue.put(str(s))
+            return
+        self._log_now(s)
+    def _log_now(self,s):
+        self.out.configure(state="normal"); self.out.insert("end",str(s).rstrip()+"\\n"); self.out.see("end"); self.out.configure(state="disabled")
     def refresh(self):
         self.device=None; self.verified=None; self.flashbtn.configure(state="disabled"); found=[]
         if shutil.which("adb"):
