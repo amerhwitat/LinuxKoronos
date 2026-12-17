@@ -31,3 +31,12 @@ The referenced library path is `Library /code/W2K-ASM.txt`. The source corpus an
 ## Security boundary
 
 Mobile workflows may perform authorized identification, backup, restore and OEM-supported flashing only. They must not bypass bootloader locks, Verified Boot, FRP or anti-theft controls.
+
+
+## Verified builder evidence — 2026-12-17
+
+The branch's Linux builder run [50008288557](https://github.com/amerhwitat/LinuxKoronos/actions/runs/50008288557) completed successfully. It ran CMake build, CTest, hosted-runtime smoke tests, desktop GUI contract tests, VoiceConnect packaging contract tests, browser desktop preview tests, and produced the Linux-hosted runtime tarball, desktop GUI source, and host executable artifacts.
+
+This is evidence for the Linux-hosted Koronos runtime and desktop packaging. It is not a freestanding Koronos kernel, a bare-metal bootable OS, or a standalone native ISO. The separate hosted-runtime live ISO workflow is based on Linux live-build/debootstrap and retains the Linux kernel as host OS. Do not describe that artifact as native Koronos bare-metal boot acceptance.
+
+The cross-OS delivery tracker in ChimeraIIOS records the remaining native-OS, W2K-ASM source availability, website deployment and release gates.
