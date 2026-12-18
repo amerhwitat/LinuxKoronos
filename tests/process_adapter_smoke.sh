@@ -30,3 +30,23 @@ if [[ "$missing_status" -ne 127 ]]; then
   echo "expected missing-command status 127, got $missing_status" >&2
   exit 1
 fi
+
+# Desktop shell must run as a supervised child, preserve its single profile
+# argument, and return the child's exit status instead of replacing the host.
+mkdir -p "$tmpdir/bin"
+cat >"$tmpdir/bin/octavian-desktop-shell" <<'CHILD'
+#!/usr/bin/env bash
+printf '%s\\n' "$@" >"$DESKTOP_ARGS_FILE"
+exit 19
+CHILD
+chmod +x "$tmpdir/bin/octavian-desktop-shell"
+export DESKTOP_ARGS_FILE="$tmpdir/desktop.args"
+set +e
+PATH="$tmpdir/bin:$PATH" "$binary" desktop --profile marine --launch
+desktop_status=$?
+set -e
+if [[ "$desktop_status" -ne 19 ]]; then
+  echo "expected desktop child exit status 19, got $desktop_status" >&2
+  exit 1
+fi
+grep -Fxq -- '--desktop=marine' "$DESKTOP_ARGS_FILE"
