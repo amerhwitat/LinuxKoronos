@@ -331,10 +331,10 @@ jobs:
           # enabled in the kernel command line above so this test observes the
           # guest, not merely the ISO9660 header or embedded executable.
           set +e
-          timeout --signal=TERM --kill-after=10s 100s qemu-system-x86_64 \\
-            -machine q35 -accel tcg -cpu max -m 2048 -smp 2 \\
-            -boot d -cdrom "$iso" -display none \\
-            -serial "file:$trace" -monitor none -no-reboot -no-shutdown \\
+          timeout --signal=TERM --kill-after=10s 100s qemu-system-x86_64 \
+            -machine q35 -accel tcg -cpu max -m 2048 -smp 2 \
+            -boot d -cdrom "$iso" -display none \
+            -serial "file:$trace" -monitor none -no-reboot -no-shutdown \
             >"$stderr" 2>&1
           rc=$?
           set -e
