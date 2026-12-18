@@ -9,6 +9,12 @@ on:
       - "CMakeLists.txt"
       - "tests/**"
       - "tools/package-linux.sh"
+      - "tools/chimera-node-mesh.py"
+      - "tools/chm-dither.*"
+      - "data/network/**"
+      - "docs/NODE_MESH.md"
+      - "docs/W2K_ASM_DITHER_CLEANROOM_PORT.md"
+      - "docs/man/**"
       - "tools/verify-nic-driver-bundle.sh"
       - "config/package-lists/**"
       - "docs/NIC_DRIVER_COVERAGE.md"
@@ -23,6 +29,12 @@ on:
       - "CMakeLists.txt"
       - "tests/**"
       - "tools/package-linux.sh"
+      - "tools/chimera-node-mesh.py"
+      - "tools/chm-dither.*"
+      - "data/network/**"
+      - "docs/NODE_MESH.md"
+      - "docs/W2K_ASM_DITHER_CLEANROOM_PORT.md"
+      - "docs/man/**"
       - "tools/verify-nic-driver-bundle.sh"
       - "config/package-lists/**"
       - "docs/NIC_DRIVER_COVERAGE.md"
@@ -52,7 +64,7 @@ jobs:
             fi
           done < <(find /etc/apt/sources.list.d -maxdepth 1 -type f -print0)
           sudo apt-get update
-          sudo apt-get install -y cmake g++ make live-build debootstrap squashfs-tools xorriso debian-archive-keyring isolinux syslinux-common syslinux-utils librsvg2-bin cpio
+          sudo apt-get install -y cmake g++ make live-build debootstrap squashfs-tools xorriso debian-archive-keyring isolinux syslinux-common syslinux-utils librsvg2-bin cpio python3
           # live-build may remove host syslinux packages during lb binary.
           # Keep the vendor isohybrid executable available independently in /usr/local/bin.
           hybrid_pkg_dir="$(mktemp -d)"
@@ -106,12 +118,17 @@ jobs:
           cmake --build build --parallel 2
           ctest --test-dir build --output-on-failure
           bash tests/smoke.sh ./build/koronos-host
+          python3 tests/test_node_mesh.py
 
       - name: Prepare Debian live image with the hosted runtime
         run: |
           set -euo pipefail
           mkdir -p config/includes.chroot/usr/local/bin
           install -m 0755 build/koronos-host config/includes.chroot/usr/local/bin/koronos-host
+          install -m 0755 build/chm-dither config/includes.chroot/usr/local/bin/chm-dither
+          install -m 0755 tools/chimera-node-mesh.py config/includes.chroot/usr/local/bin/chm-node-mesh
+          mkdir -p config/includes.chroot/usr/share/chimera/network
+          install -m 0644 data/network/peers.json data/network/models.json data/network/drivers.json config/includes.chroot/usr/share/chimera/network/
           # live-build invokes SVG conversion inside its chroot as well as on
           # the host. The host shim above is not visible in that namespace.
           mkdir -p config/package-lists
@@ -135,6 +152,7 @@ jobs:
           chmod 0755 config/includes.chroot/usr/local/bin/rsvg
           test -x config/includes.chroot/usr/local/bin/rsvg
           printf '%s\n' librsvg2-bin syslinux-utils > config/package-lists/linuxkoronos-svg.list.chroot
+          printf '%s\n' python3 > config/package-lists/linuxkoronos-node-mesh.list.chroot
           mkdir -p config/includes.chroot/usr/share/doc/linuxkoronos
           install -m 0644 README.md LICENSE config/includes.chroot/usr/share/doc/linuxkoronos/
           cat > config/includes.chroot/usr/share/doc/linuxkoronos/IMAGE-BOUNDARY.txt <<'EOF'
@@ -235,10 +253,17 @@ jobs:
           # integrity check, not a bare-metal Koronos boot claim.
           squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
           extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
           xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
           test -s "$squashfs"
           unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
           cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
           # Verify the live filesystem contains the selected Linux kernel and
           # representative wired/wireless firmware packages, not just the
           # userspace host executable.
@@ -289,6 +314,8 @@ jobs:
           the Debian live filesystem is byte-identical to the host-built and
           smoke-tested executable. The image still boots Debian Linux; this is
           not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
           EOF
 
       - name: Upload hosted-runtime ISO (not a native Koronos OS release)

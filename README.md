@@ -37,6 +37,12 @@ koronos-host desktop --profile marine --launch
 
 Install the binary under `~/.local/bin` or `/usr/local/bin`. The Linux package also installs a credential-free `share/voiceconnect/voiceconnect.json` profile and an optional `share/applications/voiceconnect-p2p.desktop` launcher for the separately installed VoiceConnect desktop client. The client executable must be installed independently and available as `voiceconnect`; LinuxKoronos does not bundle it or provide WebRTC/media transport. See [VoiceConnect ICE/TURN integration](docs/VOICECONNECT_ICE_TURN_INTEGRATION.md) for the authenticated rendezvous, ephemeral TURN credential, peer-approval and acceptance contract. An optional user systemd probe unit is provided at `packaging/systemd/koronos-host-info.service`; it reports host runtime information and is not a long-running init replacement.
 
+## Shared userspace utilities
+
+- **chm-dither:** a clean-room C++17 RGB555-to-RGB332 ordered-dither utility with bounds checks and a self-test. It adapts the use case described by the supplied W2K-ASM DITH775.ASM reference; it is not a bit-for-bit translation of Windows assembly and is not a kernel driver.
+- **chm-node-mesh:** an opt-in mutual-TLS metadata exchange client/server. Peers require explicit approval, CA validation and certificate fingerprint pinning. Model/driver metadata is stored in JSON; model weights, driver binaries, private keys and user data are never exchanged. The service binds to localhost by default and does not scan networks.
+
+These tools run in the Linux-hosted userspace. They do not implement a freestanding Koronos network stack or display driver.
 ## Desktop GUI
 
 A Tkinter desktop console is available at `desktop/koronos_gui.py`. It exposes the implemented host information/profile commands and a bounded, explicit local process runner. It launches argument vectors without a shell and does not elevate privileges. Run it with `python3 desktop/koronos_gui.py`; set `KORONOS_HOST` if the runtime binary is not on PATH. The Linux package includes the GUI source and a desktop entry; the host must provide Python Tk support.
