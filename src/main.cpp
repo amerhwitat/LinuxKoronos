@@ -9,6 +9,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 namespace {
+int run_program(std::vector<char*> child_argv);
+
 int info() {
   utsname u{};
   if (uname(&u) != 0) { std::cerr << "uname: " << std::strerror(errno) << '\n'; return 1; }
