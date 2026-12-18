@@ -63,16 +63,14 @@ int desktop_command(int argc, char** argv) {
     return 0;
   }
   std::string profile_arg = "--desktop=" + selected;
-  char* child_argv[] = {
-      const_cast<char*>("octavian-desktop-shell"),
-      profile_arg.data(),
-      nullptr
-  };
-  execvp(child_argv[0], child_argv);
-  const int exec_error = errno;
-  std::cerr << "desktop: octavian-desktop-shell unavailable: "
-            << std::strerror(exec_error) << '\n';
-  return exec_error == ENOENT ? 127 : 126;
+  std::vector<char*> child_argv;
+  child_argv.push_back(const_cast<char*>("octavian-desktop-shell"));
+  child_argv.push_back(profile_arg.data());
+  const int status = run_program(std::move(child_argv));
+  if (status == 127) {
+    std::cerr << "desktop: octavian-desktop-shell unavailable on PATH\n";
+  }
+  return status;
 }
 int run_program(std::vector<char*> child_argv) {
   if (child_argv.empty() || child_argv.front() == nullptr) return 2;
