@@ -10,9 +10,13 @@ This tool does NOT bypass OEM authorization, bootloader locks, Android Verified 
 
 Python 3.10+ with Tkinter, Android SDK Platform Tools (adb and fastboot), OpenSSL, and PyInstaller.
 
-Run: bash build-gui.sh
+Run `bash build-gui.sh` from this directory to create the standalone GUI package.
 
-Build separately on each target OS to produce its native executable format.
+For source-only validation without packaging, run `bash build-gui.sh --check-only`.
+To select output locations, use `--dist-dir DIR` and `--work-dir DIR`.
+Run the safety regression suite with `python3 -m unittest discover -s . -p 'test_gui_safety.py' -v`.
+
+Build separately on each target OS to produce its native executable format. The script packages the GUI only: it does not construct firmware images, upload firmware, unlock devices, or flash a phone.
 
 ## Firmware manifest
 
