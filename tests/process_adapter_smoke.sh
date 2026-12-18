@@ -6,7 +6,7 @@ tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
 # Argument boundaries must survive exec without shell interpolation by the host.
-"$binary" run -- /bin/sh -c 'printf "%s\\n%s\\n" "$1" "$2"' sh \
+"$binary" run -- /bin/sh -c 'printf "%s\n%s\n" "$1" "$2"' sh \
   'argument with spaces' 'literal;semicolon' >"$tmpdir/args.out"
 grep -Fxq 'argument with spaces' "$tmpdir/args.out"
 grep -Fxq 'literal;semicolon' "$tmpdir/args.out"
@@ -36,7 +36,7 @@ fi
 mkdir -p "$tmpdir/bin"
 cat >"$tmpdir/bin/octavian-desktop-shell" <<'CHILD'
 #!/usr/bin/env bash
-printf '%s\\n' "$@" >"$DESKTOP_ARGS_FILE"
+printf '%s\n' "$@" >"$DESKTOP_ARGS_FILE"
 exit 19
 CHILD
 chmod +x "$tmpdir/bin/octavian-desktop-shell"
