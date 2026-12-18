@@ -15,6 +15,9 @@ if(BUILD_TESTING)
   add_test(NAME desktop-profile-plan COMMAND koronos-host desktop --profile aurora --plan)
   add_test(NAME desktop-invalid-profile COMMAND koronos-host desktop --profile invalid --plan)
   set_tests_properties(desktop-invalid-profile PROPERTIES WILL_FAIL TRUE)
+  add_test(NAME process-adapter-smoke
+           COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/process_adapter_smoke.sh
+                   $<TARGET_FILE:koronos-host>)
 endif()
 
 # Optional VoiceConnect P2P client profile and desktop launcher. The app binary
