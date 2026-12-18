@@ -6,6 +6,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = (ROOT / "flash_gui.py").read_text(encoding="utf-8")
+BUILD_SCRIPT = (ROOT / "build-gui.sh").read_text(encoding="utf-8")
 
 
 class FlashGuiSafetyTests(unittest.TestCase):
@@ -28,6 +29,13 @@ class FlashGuiSafetyTests(unittest.TestCase):
     def test_live_device_state_is_rechecked_before_flash(self):
         self.assertIn('Selected fastboot device is no longer connected', SOURCE)
         self.assertIn('Device product/unlock state changed; refusing to flash', SOURCE)
+
+    def test_standalone_builder_only_packages_gui(self):
+        self.assertIn("--check-only", BUILD_SCRIPT)
+        self.assertIn("py_compile", BUILD_SCRIPT)
+        self.assertIn("--onedir", BUILD_SCRIPT)
+        self.assertIn("does not create firmware", BUILD_SCRIPT)
+        self.assertNotIn("fastboot flash", BUILD_SCRIPT.lower())
 
     def test_no_security_bypass_commands(self):
         forbidden = ("fastboot flashing unlock", "fastboot oem unlock",
