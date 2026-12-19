@@ -108,8 +108,8 @@ class KoronosDesktop(tk.Tk):
                 raise RuntimeError(result.stderr.strip() or f"search exited {result.returncode}")
             payload = json.loads(result.stdout)
             rows = payload.get("items", [])
-            self._append("$ koronos-fs --query " + shlex.quote(query) + "\\n" +
-                         ("\\n".join(f"{r.get('name')}  [{r.get('kind')}]  {r.get('id')}" for r in rows) or "No matches."))
+            self._append("$ koronos-fs --query " + shlex.quote(query) + "\n" +
+                         ("\n".join(f"{r.get('name')}  [{r.get('kind')}]  {r.get('id')}" for r in rows) or "No matches."))
             self.status.set(f"Read-only search: {len(rows)} match(es).")
         except (OSError, subprocess.SubprocessError, ValueError, RuntimeError) as exc:
             messagebox.showerror("Namespace search error", str(exc))
