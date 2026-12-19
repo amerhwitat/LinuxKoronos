@@ -43,6 +43,7 @@ class KoronosDesktop(tk.Tk):
         actions = ttk.Frame(root); actions.pack(fill="x", pady=(0, 10))
         ttk.Button(actions, text="Host information", command=lambda: self.show("info")).pack(side="left")
         ttk.Button(actions, text="Runtime profile", command=lambda: self.show("profile")).pack(side="left", padx=8)
+        ttk.Button(actions, text="Read-only files", command=self.show_files).pack(side="left", padx=8)
         ttk.Button(actions, text="Clear output", command=self.clear).pack(side="right")
         self.output = tk.Text(root, wrap="word", height=18, font=("TkFixedFont", 10), state="disabled")
         self.output.pack(fill="both", expand=True)
@@ -76,6 +77,28 @@ class KoronosDesktop(tk.Tk):
             self.status.set(f"{command}: exit {result.returncode}")
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
             messagebox.showerror("Koronos runtime error", str(exc)); self.status.set("Runtime command failed.")
+
+    def show_files(self):
+        candidates = [shutil.which("koronos-fs")]
+        runtime = self.runtime.get().strip()
+        if runtime:
+            candidates.append(str(Path(runtime).resolve().parent / "koronos-fs"))
+        candidates.extend(("/usr/local/bin/koronos-fs", "/usr/bin/koronos-fs"))
+        binary = next((p for p in candidates if p and Path(p).is_file() and os.access(p, os.X_OK)), None)
+        if not binary:
+            self.status.set("Read-only file provider is not installed.")
+            self._append("koronos-fs is not installed; build/install the LinuxKoronos package first.")
+            return
+        try:
+            result = subprocess.run([binary, "--root", str(Path.home()), "--limit", "128"],
+                                    capture_output=True, text=True, timeout=12, check=False)
+            body = result.stdout + result.stderr
+            self._append("$ koronos-fs --root HOME --limit 128\\n" +
+                         (body or "(no output)") + f"\\nexit={result.returncode}")
+            self.status.set(f"Read-only namespace: exit {result.returncode}")
+        except (OSError, subprocess.SubprocessError) as exc:
+            messagebox.showerror("Namespace provider error", str(exc))
+            self.status.set("Read-only namespace request failed.")
 
     def refresh(self):
         self.show("info"); self.show("profile")
