@@ -1,0 +1,29 @@
+name: W2K read-only namespace provider
+on:
+  push:
+    paths:
+      - "tools/chm_namespace*"
+      - "tests/chm_namespace_tests.cpp"
+      - "CMakeLists.txt"
+      - ".github/workflows/w2k-namespace.yml"
+  pull_request:
+    paths:
+      - "tools/chm_namespace*"
+      - "tests/chm_namespace_tests.cpp"
+      - "CMakeLists.txt"
+      - ".github/workflows/w2k-namespace.yml"
+permissions:
+  contents: read
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build namespace CLI and tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -Itools tools/chm_namespace_cli.cpp -o /tmp/koronos-fs
+          g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -Itools tests/chm_namespace_tests.cpp -o /tmp/chm-namespace-tests
+          /tmp/chm-namespace-tests
+          /tmp/koronos-fs --root "$RUNNER_TEMP" --limit 8
