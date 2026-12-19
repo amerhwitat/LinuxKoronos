@@ -2,8 +2,8 @@ name: W2K read-only namespace provider
 on:
   push:
     paths:
-      - "tools/chm_namespace*"
-      - "tests/chm_namespace_tests.cpp"
+      - "tools/chm_namespace*"\n      - "tools/chm_shell_services*"
+      - "tests/chm_namespace_tests.cpp"\n      - "tests/chm_shell_services_tests.cpp"\n      - "desktop/native/chm_shell_services_tests.cpp"
       - "CMakeLists.txt"
       - ".github/workflows/w2k-namespace.yml"
   pull_request:
