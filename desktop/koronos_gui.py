@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tk desktop front-end for the Linux-hosted Koronos process adapter."""
 from __future__ import annotations
-import os, shlex, shutil, subprocess, tkinter as tk
+import json, os, shlex, shutil, subprocess, tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
@@ -21,10 +21,11 @@ class KoronosDesktop(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("LinuxKoronos Runtime Console")
-        self.geometry("860x620")
+        self.geometry("800x600" if self.winfo_screenwidth() < 1024 or self.winfo_screenheight() < 768 else "860x620")
         self.minsize(680, 480)
         self.runtime = tk.StringVar(value=locate_runtime())
         self.command = tk.StringVar(value="/usr/bin/id -u")
+        self.search_query = tk.StringVar()
         self.status = tk.StringVar(value="Ready — Linux remains the host operating system.")
         self._build()
         self.refresh()
@@ -45,6 +46,11 @@ class KoronosDesktop(tk.Tk):
         ttk.Button(actions, text="Runtime profile", command=lambda: self.show("profile")).pack(side="left", padx=8)
         ttk.Button(actions, text="Read-only files", command=self.show_files).pack(side="left", padx=8)
         ttk.Button(actions, text="Clear output", command=self.clear).pack(side="right")
+        search = ttk.Frame(root); search.pack(fill="x", pady=(0, 8))
+        ttk.Label(search, text="Search home files").pack(side="left")
+        query = ttk.Entry(search, textvariable=self.search_query); query.pack(side="left", fill="x", expand=True, padx=8)
+        query.bind("<Return>", lambda _event: self.search_files())
+        ttk.Button(search, text="Search", command=self.search_files).pack(side="right")
         self.output = tk.Text(root, wrap="word", height=18, font=("TkFixedFont", 10), state="disabled")
         self.output.pack(fill="both", expand=True)
         runner = ttk.LabelFrame(root, text="Run a local process through Koronos", padding=10)
@@ -78,13 +84,39 @@ class KoronosDesktop(tk.Tk):
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
             messagebox.showerror("Koronos runtime error", str(exc)); self.status.set("Runtime command failed.")
 
-    def show_files(self):
+    def _find_namespace_binary(self):
         candidates = [shutil.which("koronos-fs")]
         runtime = self.runtime.get().strip()
         if runtime:
             candidates.append(str(Path(runtime).resolve().parent / "koronos-fs"))
         candidates.extend(("/usr/local/bin/koronos-fs", "/usr/bin/koronos-fs"))
-        binary = next((p for p in candidates if p and Path(p).is_file() and os.access(p, os.X_OK)), None)
+        return next((p for p in candidates if p and Path(p).is_file() and os.access(p, os.X_OK)), None)
+
+    def search_files(self):
+        query = self.search_query.get().strip()
+        if not query:
+            self.status.set("Enter a file or folder name to search.")
+            return
+        binary = self._find_namespace_binary()
+        if not binary:
+            self.status.set("Read-only file provider is not installed.")
+            return
+        try:
+            result = subprocess.run([binary, "--root", str(Path.home()), "--query", query, "--limit", "100"],
+                                    capture_output=True, text=True, timeout=20, check=False)
+            if result.returncode:
+                raise RuntimeError(result.stderr.strip() or f"search exited {result.returncode}")
+            payload = json.loads(result.stdout)
+            rows = payload.get("items", [])
+            self._append("$ koronos-fs --query " + shlex.quote(query) + "\n" +
+                         ("\n".join(f"{r.get('name')}  [{r.get('kind')}]  {r.get('id')}" for r in rows) or "No matches."))
+            self.status.set(f"Read-only search: {len(rows)} match(es).")
+        except (OSError, subprocess.SubprocessError, ValueError, RuntimeError) as exc:
+            messagebox.showerror("Namespace search error", str(exc))
+            self.status.set("Read-only search failed.")
+
+    def show_files(self):
+        binary = self._find_namespace_binary()
         if not binary:
             self.status.set("Read-only file provider is not installed.")
             self._append("koronos-fs is not installed; build/install the LinuxKoronos package first.")
@@ -93,8 +125,8 @@ class KoronosDesktop(tk.Tk):
             result = subprocess.run([binary, "--root", str(Path.home()), "--limit", "128"],
                                     capture_output=True, text=True, timeout=12, check=False)
             body = result.stdout + result.stderr
-            self._append("$ koronos-fs --root HOME --limit 128\\n" +
-                         (body or "(no output)") + f"\\nexit={result.returncode}")
+            self._append("$ koronos-fs --root HOME --limit 128\n" +
+                         (body or "(no output)") + f"\nexit={result.returncode}")
             self.status.set(f"Read-only namespace: exit {result.returncode}")
         except (OSError, subprocess.SubprocessError) as exc:
             messagebox.showerror("Namespace provider error", str(exc))
