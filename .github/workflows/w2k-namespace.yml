@@ -31,4 +31,5 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -Itools tests/chm_shell_services_tests.cpp -o /tmp/chm-shell-services-tests
           /tmp/chm-namespace-tests
           /tmp/chm-shell-services-tests
+          python3 -m py_compile desktop/koronos_gui.py
           /tmp/koronos-fs --root "$RUNNER_TEMP" --limit 8
