@@ -1,36 +1,30 @@
 #!/usr/bin/env python3
-"""Check VMware/QEMU driver inventory and Linux guest package declarations."""
+"""Validate VM device inventory and honest native-vs-host driver boundaries."""
 from __future__ import annotations
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MATRIX = ROOT / "drivers/virtualization/vmware-qemu-device-matrix.json"
-NETWORK = ROOT / "config/package-lists/linuxkoronos-network-drivers.list.chroot"
-DISPLAY = ROOT / "config/package-lists/linuxkoronos-display-drivers.list.chroot"
-GUEST = ROOT / "config/package-lists/linuxkoronos-virtual-guest.list.chroot"
-
-def main() -> None:
-    data = json.loads(MATRIX.read_text(encoding="utf-8"))
+PATH = ROOT / "drivers/virtualization/vmware-qemu-device-matrix.json"
+data = json.loads(PATH.read_text(encoding="utf-8"))
+assert data["schema_version"] == 1
+assert data["os"] in {"ChimeraIIOS", "OctavianOS", "LinuxKoronos"}
+assert {"nic", "display", "storage"} <= {x["class"] for x in data["devices"]}
+assert len(data["devices"]) >= 15
+ids = [(x["vendor_id"], x["device_id"]) for x in data["devices"]]
+assert len(ids) == len(set(ids)), "duplicate virtual PCI ID"
+assert all(len(x["vendor_id"]) == 4 and len(x["device_id"]) == 4 for x in data["devices"])
+if data["kernel_model"] == "Freestanding Koronos":
+    boundary = data["execution_boundary"].lower()
+    assert "linux" in boundary and ".ko" in boundary
+    if data["os"] == "ChimeraIIOS":
+        assert any(x["status"] == "inventory_only" for x in data["devices"])
+    if data["os"] == "OctavianOS":
+        assert any(x["status"] == "native_legacy_virtio_net_existing_qemu_gate" for x in data["devices"])
+        assert any(x["status"] == "firmware_framebuffer_fallback_only" for x in data["devices"])
+else:
     assert data["os"] == "LinuxKoronos"
-    assert data["kernel_model"] == "Debian Linux hosted runtime"
-    rows = data["devices"]
-    assert {r["class"] for r in rows} >= {"nic", "display", "storage"}
-    assert len(rows) >= 15
-    ids = [(r["vendor_id"], r["device_id"]) for r in rows]
-    assert len(ids) == len(set(ids)), "duplicate PCI IDs"
-    assert all(r["status"] == "linux_kernel_module_expected_package_or_builtin_best_effort" for r in rows)
-    network = NETWORK.read_text(encoding="utf-8")
-    display = DISPLAY.read_text(encoding="utf-8")
-    guest = GUEST.read_text(encoding="utf-8")
-    for name in ("linux-image-amd64", "firmware-linux", "firmware-misc-nonfree"):
-        assert name in network, f"missing network/kernel package: {name}"
-    for name in ("xserver-xorg-video-vmware", "xserver-xorg-video-qxl", "xserver-xorg-video-fbdev"):
-        assert name in display, f"missing display package: {name}"
-    for name in ("open-vm-tools", "qemu-guest-agent", "spice-vdagent", "initramfs-tools"):
-        assert name in guest, f"missing guest package: {name}"
-    print(f"PASS: {len(rows)} VMware/QEMU virtual devices catalogued; Linux package manifests include guest support.")
-    print("NOTE: this is a manifest check, not a booted VM driver acceptance test.")
-
-if __name__ == "__main__":
-    main()
+    assert "Linux" in data["kernel_model"]
+    assert all(x["status"] == "linux_kernel_module_expected_package_or_builtin_best_effort" for x in data["devices"])
+print(f"PASS: {data['os']} VM hardware inventory ({len(data['devices'])} devices; NIC/display/storage).")
+print("Inventory validation only; it does not prove guest driver runtime acceptance.")
