@@ -1,0 +1,24 @@
+name: Guest hardware probe
+on:
+  pull_request:
+    paths:
+      - "tools/virtualization/**"
+      - "tests/virtualization/**"
+      - "config/includes.chroot/**"
+      - ".github/workflows/guest-hardware-probe.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/virtualization/**"
+      - "tests/virtualization/**"
+      - "config/includes.chroot/**"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python -m compileall -q tools/virtualization tests/virtualization
+      - run: python -m pytest -q tests/virtualization
