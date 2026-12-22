@@ -37,6 +37,12 @@ koronos-host desktop --profile marine --launch
 
 Install the binary under `~/.local/bin` or `/usr/local/bin`. The Linux package also installs a credential-free `share/voiceconnect/voiceconnect.json` profile and an optional `share/applications/voiceconnect-p2p.desktop` launcher for the separately installed VoiceConnect desktop client. The client executable must be installed independently and available as `voiceconnect`; LinuxKoronos does not bundle it or provide WebRTC/media transport. See [VoiceConnect ICE/TURN integration](docs/VOICECONNECT_ICE_TURN_INTEGRATION.md) for the authenticated rendezvous, ephemeral TURN credential, peer-approval and acceptance contract. An optional user systemd probe unit is provided at `packaging/systemd/koronos-host-info.service`; it reports host runtime information and is not a long-running init replacement.
 
+
+## Driver bundles (Linux-hosted, not Koronos-native)
+
+- NIC/firmware manifest: `config/package-lists/linuxkoronos-network-drivers.list.chroot` (validated by `tools/verify-nic-driver-bundle.sh`).
+- Display/GPU Xorg + generic fallback manifest: `config/package-lists/linuxkoronos-display-drivers.list.chroot` (validated by `tools/verify-display-driver-bundle.sh`). Generic VESA/fbdev fallbacks are kept for Live/Installer/Recovery safety; hardware-specific acceleration is best-effort and not a physical-hardware acceptance claim.
+
 ## Desktop GUI
 
 A Tkinter desktop console is available at `desktop/koronos_gui.py`. It exposes the implemented host information/profile commands and a bounded, explicit local process runner. It launches argument vectors without a shell and does not elevate privileges. Run it with `python3 desktop/koronos_gui.py`; set `KORONOS_HOST` if the runtime binary is not on PATH. The Linux package includes the GUI source and a desktop entry; the host must provide Python Tk support.
