@@ -6,6 +6,7 @@
   const profileKey = "linuxkoronos.desktop.profile";
   const sizeKey = "linuxkoronos.desktop.iconSize";
   const wallpaperKey = "linuxkoronos.desktop.wallpaper";
+  const localeKey = "linuxkoronos.desktop.locale";
   const clickIntervalKey = "linuxkoronos.desktop.doubleClickMs";
   function clickInterval() {
     const value = Number(localStorage.getItem(clickIntervalKey));
@@ -16,6 +17,62 @@
     const value = Number(localStorage.getItem(clickDistanceKey));
     return Number.isFinite(value) && value >= 2 && value <= 16 ? value : 6;
   }
+  const localeStrings = {
+    en: {
+      profile: "Desktop profile", wallpaper: "Background", large: "Large", medium: "Medium",
+      small: "Small", taskbar: "Vertical taskbar", opacity: "Opacity",
+      files: "Files", terminal: "Terminal", voiceconnect: "VoiceConnect",
+      browser: "Browser", settings: "Settings", system: "System Monitor", help: "Help",
+      status: "Ready", hint: "Single click: select · Double click: open · Triple click: properties · Ctrl+wheel: resize icons",
+      rtlButton: "عربي / RTL"
+    },
+    ar: {
+      profile: "ملف سطح المكتب", wallpaper: "الخلفية", large: "أيقونات كبيرة", medium: "أيقونات متوسطة",
+      small: "أيقونات صغيرة", taskbar: "شريط مهام عمودي", opacity: "الشفافية",
+      files: "الملفات", terminal: "الطرفية", voiceconnect: "فويس كونكت",
+      browser: "المتصفح", settings: "الإعدادات", system: "مراقبة النظام", help: "المساعدة",
+      status: "جاهز", hint: "نقرة للتحديد · نقرتان للفتح · ثلاث نقرات للخصائص · Ctrl+عجلة لتغيير حجم الأيقونات",
+      rtlButton: "English / LTR"
+    }
+  };
+
+  function setLocale(locale, persist = true) {
+    const id = locale === "ar" ? "ar" : "en";
+    const rtl = id === "ar";
+    const strings = localeStrings[id];
+    const root = document.documentElement;
+    root.lang = id;
+    root.dir = rtl ? "rtl" : "ltr";
+    root.dataset.locale = id;
+    if (persist) localStorage.setItem(localeKey, id);
+    const profileLabel = document.querySelector('label[for="profile"]');
+    const wallpaperLabel = document.querySelector('label[for="wallpaper"]');
+    if (profileLabel) profileLabel.textContent = strings.profile;
+    if (wallpaperLabel) wallpaperLabel.textContent = strings.wallpaper;
+    for (const id of ["large", "medium", "small", "taskbarPosition"]) {
+      const button = $("#" + id);
+      if (button) button.textContent = strings[id === "taskbarPosition" ? "taskbar" : id];
+    }
+    const opacityLabel = document.querySelector(".opacity-control");
+    if (opacityLabel && opacityLabel.firstChild) opacityLabel.firstChild.textContent = strings.opacity + " ";
+    for (const node of $(".shortcut")) {
+      const label = $(".shortcut-name", node);
+      if (label && strings[node.dataset.app]) label.textContent = strings[node.dataset.app];
+    }
+    const status = $("#status");
+    if (status) {
+      const spans = status.querySelectorAll("span");
+      if (spans[0]) spans[0].textContent = strings.status;
+      if (spans[1]) spans[1].textContent = strings.hint;
+    }
+    const toggle = $("#rtl");
+    if (toggle) {
+      toggle.textContent = strings.rtlButton;
+      toggle.setAttribute("aria-pressed", String(rtl));
+      toggle.setAttribute("aria-label", rtl ? "Switch to English left-to-right layout" : "Switch to Arabic right-to-left layout");
+    }
+  }
+
   const labels = {chimera:"ChimeraIIOS",octavian:"OctavianOS",aurora:"Aurora",koronos:"Koronos",nova:"Nova",mobile:"Mobile OS"};
   const sizes = {large:92,medium:56,small:32};
   let iconSize = Number(localStorage.getItem(sizeKey)) || sizes.medium;
@@ -155,7 +212,7 @@
     $("#medium").addEventListener("click",()=>setIconSize(sizes.medium));
     $("#small").addEventListener("click",()=>setIconSize(sizes.small));
     $("#taskbarPosition").addEventListener("click",()=>$("#taskbar").classList.toggle("vertical"));
-    $("#rtl").addEventListener("click",()=>{document.documentElement.dir=document.documentElement.dir==="rtl"?"ltr":"rtl";});
+    $("#rtl").addEventListener("click",()=>setLocale(document.documentElement.lang==="ar"?"en":"ar"));
     $("#opacity").addEventListener("input",event=>document.documentElement.style.setProperty("--taskbar-opacity",String(Number(event.target.value)/100)));
     $("#start").addEventListener("click",()=>openWindow("Start menu","<p>Choose an application from the desktop shortcuts.</p>"));
     $("#contextMenu").addEventListener("click",event=>{

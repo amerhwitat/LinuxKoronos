@@ -1,0 +1,25 @@
+name: LinuxKoronos Browser Desktop Contract
+on:
+  push:
+    paths:
+      - 'desktop/web-shell/**'
+      - 'tests/desktop/test-web-shell.mjs'
+      - '.github/workflows/web-shell-contract.yml'
+  pull_request:
+    paths:
+      - 'desktop/web-shell/**'
+      - 'tests/desktop/test-web-shell.mjs'
+      - '.github/workflows/web-shell-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-desktop-contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run desktop behavior and RTL contracts
+        run: node --test tests/desktop/test-web-shell.mjs

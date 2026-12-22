@@ -72,3 +72,20 @@ test('wallpaper presets are selectable and persisted', () => {
     assert.ok(css.includes('data-wallpaper="' + name + '"'), name);
   }
 });
+
+test('Arabic locale toggle sets language, RTL direction, accessible state and persistence', () => {
+  assert.match(js, /const localeKey = "linuxkoronos\.desktop\.locale"/);
+  assert.match(js, /root\.lang = id/);
+  assert.match(js, /root\.dir = rtl \? "rtl" : "ltr"/);
+  assert.match(js, /root\.dataset\.locale = id/);
+  assert.match(js, /localStorage\.setItem\(localeKey, id\)/);
+  assert.match(js, /setLocale\(document\.documentElement\.lang==="ar"\?"en":"ar"\)/);
+  assert.match(html, /id="rtl"/);
+  assert.match(css, /html\[lang="ar"\].*Noto Sans Arabic.*Noto Naskh Arabic.*Amiri/);
+});
+
+test('Arabic locale provides translated labels for desktop controls and shortcuts', () => {
+  for (const text of ['ملف سطح المكتب','الخلفية','أيقونات كبيرة','الملفات','الطرفية','الإعدادات','مراقبة النظام']) {
+    assert.ok(js.includes(text), text);
+  }
+});
