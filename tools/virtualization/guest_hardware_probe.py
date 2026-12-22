@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SCHEMA = "LINUXKORONOS-GUEST-HARDWARE-1"
-TARGETS = {"live", "installer", "recovery", "installed"}
+TARGETS = {"live", "installer", "recovery", "installed", "auto"}
 # PCI vendor/device -> category, module. IDs are matched against sysfs, not
 # assumed from a hypervisor label.
 DEVICES = {
@@ -53,6 +53,16 @@ def bound_driver(dev: Path) -> str:
     return ""
 
 def probe(target: str, sysfs: Path, dry_run: bool) -> dict:
+    if target == "auto":
+        cmdline = read(Path("/proc/cmdline"))
+        if "boot=live" in cmdline or "live" in cmdline.split():
+            target = "live"
+        elif "koronos.target=installer" in cmdline or "boot_target=installer" in cmdline:
+            target = "installer"
+        elif "koronos.target=recovery" in cmdline or "boot_target=recovery" in cmdline:
+            target = "recovery"
+        else:
+            target = "installed"
     if target not in TARGETS: raise ValueError(f"invalid target: {target}")
     records = []
     for dev in sorted((sysfs / "bus/pci/devices").glob("*")):
