@@ -37,6 +37,15 @@ class FlashGuiSafetyTests(unittest.TestCase):
         self.assertIn("does not create firmware", BUILD_SCRIPT)
         self.assertNotIn("fastboot flash", BUILD_SCRIPT.lower())
 
+    def test_frozen_build_resolves_bundled_trust_store(self):
+        self.assertIn("getattr(sys,\\\"_MEIPASS\\\",ROOT)", SOURCE)
+        self.assertIn("TRUST=RESOURCE_ROOT/\\\"trust\\\"/\\\"approved-keys.json\\\"", SOURCE)
+
+    def test_device_inventory_collects_hardware_identity(self):
+        for key in ("ro.product.manufacturer", "ro.product.model", "ro.product.device", "ro.hardware", "ro.build.fingerprint"):
+            self.assertIn(key, SOURCE)
+        self.assertIn("getvar\\\",\\\"hardware\\\"", SOURCE)
+
     def test_no_security_bypass_commands(self):
         forbidden = ("fastboot flashing unlock", "fastboot oem unlock",
                      "fastboot erase frp", "disable-verity", "vbmeta --disable")
