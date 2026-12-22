@@ -23,7 +23,7 @@ elif (root/"boot/iso/grub.cfg").is_file():
     need("boot/jasper/recovery.cfg",["recovery-theme.txt","target-init-recovery.elf"])
     need("tools/boot/chimera-recovery-console.sh",["process_view","memory_view","device_nodes","flash_disabled","desktop_handoff","iconsize","rtl","check_root","repair_root"])
 else:
-    need("config/includes.chroot/etc/default/grub.d/99-koronos-theme.cfg",["GRUB_TIMEOUT=8","GRUB_GFXMODE=1024x768,800x600","GRUB_THEME="])
+    need("config/includes.chroot/etc/default/grub.d/99-koronos-theme.cfg",["GRUB_TIMEOUT=8","GRUB_GFXMODE=800x600,1024x768","GRUB_THEME="])
     need("config/includes.binary/boot/grub/themes/koronos/theme.txt",["boot_menu","selected_item_color"])
     need("config/includes.chroot/usr/local/sbin/koronos-rescue-ui",["koronos_ps","koronos_top","koronos_nodes","koronos_flash","koronos_desktop"])
 print("Koronos boot/recovery UI static contracts: PASS")
