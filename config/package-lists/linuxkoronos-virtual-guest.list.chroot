@@ -1,0 +1,13 @@
+# VMware and QEMU guest integration for LinuxKoronos.
+# These packages provide guest agents and userspace display integration.
+# The actual NIC/storage/DRM kernel modules come from linux-image-amd64.
+initramfs-tools
+open-vm-tools
+open-vm-tools-desktop
+qemu-guest-agent
+spice-vdagent
+xserver-xorg-video-vmware
+xserver-xorg-video-qxl
+xserver-xorg-video-fbdev
+xserver-xorg-video-vesa
+mesa-utils
