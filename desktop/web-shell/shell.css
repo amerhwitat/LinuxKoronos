@@ -17,3 +17,11 @@ html[data-wallpaper="aurora"] #desktop{background:radial-gradient(ellipse at 76%
 html[data-wallpaper="marine"] #desktop{background:radial-gradient(ellipse at 70% 15%,rgba(75,180,255,.42),transparent 42%),linear-gradient(145deg,#041c32,#0c496b 56%,#071b34)}
 html[data-wallpaper="glass"] #desktop{background:radial-gradient(ellipse at 50% 0%,rgba(190,225,255,.28),transparent 46%),linear-gradient(145deg,#172638,#526d83 50%,#122236)}
 html[data-wallpaper="night"] #desktop{background:radial-gradient(ellipse at 80% 25%,rgba(110,90,210,.2),transparent 42%),linear-gradient(145deg,#050814,#101329 60%,#080b18)}
+
+
+/* Window management: title-bar movement, user resizing and contained scrolling. */
+.window { resize: both; min-width: 280px; min-height: 180px; max-width: calc(100% - 8px); max-height: calc(100% - 8px); }
+.window > header { touch-action: none; user-select: none; }
+.window .body { overscroll-behavior: contain; scrollbar-gutter: stable; }
+#desktop, #icons, .window .body, .running-apps { overscroll-behavior: contain; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
