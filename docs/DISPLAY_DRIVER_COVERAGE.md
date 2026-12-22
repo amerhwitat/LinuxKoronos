@@ -5,6 +5,13 @@ support therefore comes from distribution-packaged Linux kernel DRM/KMS drivers,
 firmware, and Xorg/Mesa userspace shipped in the live image. This is **not**
 Koronos-native display/GPU driver support.
 
+## CI / manifest gate
+
+- `config/package-lists/linuxkoronos-display-drivers.list.chroot` is the source manifest.
+- `tools/verify-display-driver-bundle.sh` validates required/fallback package names are present.
+- `.github/workflows/hosted-runtime-live-iso.yml` runs the manifest gate and verifies representative display packages are installed in the built live squashfs (`dpkg` status) alongside NIC packages.
+- This is manifest/CI evidence only; it is not booted physical-hardware display acceptance.
+
 ## Generic fallback (boot-safety baseline)
 
 The display package manifest keeps generic fallback drivers present:
