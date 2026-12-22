@@ -72,7 +72,49 @@
     win.append(head,content);
     $("#windows").append(win);
     win.addEventListener("pointerdown",()=>{win.style.zIndex=String(++zIndex);});
+    enableWindowMove(win, head);
     refreshRunning();
+  }
+
+  // Drag a window by its title bar. Buttons remain clickable and movement is
+  // clamped so at least 120px of the title bar stays reachable on screen.
+  function enableWindowMove(win, handle) {
+    let drag = null;
+    handle.style.cursor = "grab";
+    handle.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || event.target.closest("button")) return;
+      const rect = win.getBoundingClientRect();
+      const parent = $("#windows").getBoundingClientRect();
+      drag = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        left: rect.left - parent.left,
+        top: rect.top - parent.top,
+        parentWidth: parent.width,
+        parentHeight: parent.height
+      };
+      handle.setPointerCapture(event.pointerId);
+      handle.style.cursor = "grabbing";
+      win.style.zIndex = String(++zIndex);
+    });
+    handle.addEventListener("pointermove", event => {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      const maxLeft = Math.max(0, drag.parentWidth - 120);
+      const maxTop = Math.max(0, drag.parentHeight - 36);
+      const left = Math.min(maxLeft, Math.max(0, drag.left + event.clientX - drag.x));
+      const top = Math.min(maxTop, Math.max(0, drag.top + event.clientY - drag.y));
+      win.style.left = left + "px";
+      win.style.top = top + "px";
+    });
+    const stop = event => {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      drag = null;
+      handle.style.cursor = "grab";
+    };
+    handle.addEventListener("pointerup", stop);
+    handle.addEventListener("pointercancel", stop);
+    handle.addEventListener("lostpointercapture", () => { drag = null; handle.style.cursor = "grab"; });
   }
 
   function openApp(id) {
@@ -174,6 +216,10 @@
         event.preventDefault();setIconSize(sizes[{1:"large",2:"medium",3:"small"}[event.key]]);
       }
       if(event.key==="Escape")$("#contextMenu").hidden=true;
+      if(event.ctrlKey && (event.key==="+" || event.key==="=" || event.key==="-")){
+        event.preventDefault();
+        setIconSize(iconSize + (event.key==="-" ? -8 : 8));
+      }
       if(event.key==="Enter"&&selected&&document.activeElement===document.body)openApp(selected.dataset.app);
     });
   }
