@@ -14,6 +14,28 @@ The attached text includes, among other material:
 
 These are distinct architectural and subsystem examples. Their presence does **not** establish that every listing is Windows 2000-specific, complete, mutually compatible, or licensed for reuse.
 
+## Verified source locators (W2K-ASM.txt line numbering)
+
+The Library original was re-materialized and its byte count and SHA-256 verified. The following line anchors were located in that exact file; they are navigation aids, not permission to reproduce source text.
+
+| Routine / listing | Source lines | Observed behavior to specify independently |
+|---|---:|---|
+| `_RtlEnterCriticalSection` | 214–318 | Owner check, recursive entry, optional bounded spin, wait slow path and retry. |
+| `_RtlLeaveCriticalSection` | 318–352 | Owner validation in checked builds, recursion decrement, owner clear on final leave, waiter handoff. |
+| `_RtlTryEnterCriticalSection` | 354–393 | Non-blocking acquisition; immediate failure for another owner; recursive success for current owner. |
+| `_KeProfileInterruptWithSource` | 11683 onward | Profiling interrupt and trap-frame-based sample accounting. |
+| `_KiDispatchInterrupt` | 12669–12757 | DPC queue dispatch, selected-thread check and dispatch return path. |
+| `_KiInterruptDispatch` | 17308–17376 | Interrupt accounting and second-level interrupt dispatch. |
+| `KiRetireDpcList` | 18247 onward | Deferred procedure-call retirement; entry contract requires interrupt/lock state to be established. |
+
+The source's x87 arithmetic listing begins at line 396 under `emarith.asm - Arithmetic Operations`; a complete opcode-level emulator ledger still requires locating and classifying each dispatch table and helper. Do not infer full x87 coverage from that heading.
+
+### Current clean-room mapping
+
+- The Chimera kernel already has recursive mutex ownership and release in `kernel/core/sync.cpp`; PR #447 adds an explicit non-blocking try-enter API with contention and overflow tests.
+- The current kernel DPC and interrupt paths are separate native implementations. They are not claimed to be instruction-compatible with the reference.
+- The remaining gaps are bounded spin policy, a defined wait/wake race protocol under SMP, interrupt-context/IRQL semantics, complete DPC/ISR acceptance, and the x87 emulator's documented opcode/state/exception coverage.
+
 ## Porting rules
 
 - Treat the attachment as a behavioral and architectural reference only until legal review approves a specific reuse scope. Do not copy Microsoft/IBM implementation text, macros, tables, or instruction sequences into this repository.
