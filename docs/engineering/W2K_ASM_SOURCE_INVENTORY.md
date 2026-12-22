@@ -1,6 +1,6 @@
 # W2K-ASM reference inventory and clean-room port plan
 
-**Reference intake:** conversation attachment `W2K-ASM.txt` (27,751,702 bytes; extracted text; 921k+ lines reported by the file service). This is a large concatenation of assembly listings, not a single coherent module or a verified complete Windows 2000 source tree. The attachment contains Microsoft- and IBM-copyright notices. Preserve the attachment unchanged outside ordinary Git history; record its SHA-256 and licensing/provenance decision before any source-derived implementation is distributed.
+**Reference intake:** conversation attachment `W2K-ASM.txt` (27,754,496 bytes; extracted text; 921,434 lines; SHA-256 verified from the preserved Library original). This is a large concatenation of assembly listings, not a single coherent module or a verified complete Windows 2000 source tree. The attachment contains Microsoft- and IBM-copyright notices. Preserve the attachment unchanged outside ordinary Git history; record its SHA-256 and licensing/provenance decision before any source-derived implementation is distributed.
 
 ## What the inspected excerpts actually contain
 
