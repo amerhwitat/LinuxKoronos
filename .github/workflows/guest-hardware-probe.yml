@@ -21,4 +21,5 @@ jobs:
         with:
           python-version: "3.x"
       - run: python -m compileall -q tools/virtualization tests/virtualization
+      - run: python -m pip install pytest
       - run: python -m pytest -q tests/virtualization
