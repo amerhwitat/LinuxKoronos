@@ -24,3 +24,7 @@ wireless-regdb
 ethtool
 pciutils
 usbutils
+
+# Virtual machine guest agents and transport support (Linux host kernel).
+# virtio_net, vmxnet3, e1000/e1000e and other PCI drivers are supplied by
+# linux-image-amd64 when enabled for the selected Debian kernel.
