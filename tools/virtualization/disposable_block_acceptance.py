@@ -78,6 +78,9 @@ def run(device: Path, phase: str, token: str) -> None:
             observed = os.pread(fd, BLOCK_SIZE, OFFSET)
             if observed != expected:
                 raise RuntimeError("persistence sentinel mismatch after reboot")
+            # A matching sentinel proves the earlier write phase completed on
+            # this same disposable disk and survived the intervening reboot.
+            print(f"KORONOS_HWTEST BLOCK_RW=PASS detail=previous_write_sentinel_verified")
             print(f"KORONOS_HWTEST BLOCK_PERSIST=PASS bytes={BLOCK_SIZE} offset={OFFSET} disk_bytes={size}")
     finally:
         os.close(fd)
