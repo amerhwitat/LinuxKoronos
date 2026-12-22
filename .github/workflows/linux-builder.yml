@@ -23,8 +23,14 @@ jobs:
         run: bash tests/smoke.sh ./build/koronos-host
       - name: Test Koronos desktop GUI contract
         run: python3 -m unittest discover -s tests/desktop -p test_koronos_gui.py -v
+      - name: Install desktop artwork test dependency
+        run: python3 -m pip install Pillow
       - name: Test optional VoiceConnect desktop packaging contract
         run: python3 -m unittest discover -s tests/desktop -p test_voiceconnect_packaging.py -v
+      - name: Test VoiceConnect icon artwork integrity
+        run: python3 -m unittest discover -s tests/desktop -p 'test_voiceconnect_*icon*' -v
+      - name: Test VoiceConnect artwork packaging
+        run: python3 -m unittest discover -s tests/desktop -p test_voiceconnect_packaging_artwork.py -v
       - name: Test six-profile browser desktop preview
         run: node --test tests/desktop/test-web-shell.mjs
       - name: Package Linux runtime
