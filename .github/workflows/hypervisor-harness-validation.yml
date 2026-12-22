@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - "tests/virtualization/run-hypervisor-acceptance.sh"
+      - "tests/boot/**"
+      - "config/includes.chroot/usr/local/sbin/koronos-rescue-ui"
+      - "config/includes.chroot/etc/default/grub.d/**"
+      - "config/includes.binary/boot/grub/themes/**"
       - ".github/workflows/hypervisor-harness-validation.yml"
   push:
     branches: [main]
@@ -13,6 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate GRUB and recovery UI contracts
+        run: python3 tests/boot/test_koronos_boot_ui.py
+      - name: Validate recovery shell syntax
+        run: sh -n config/includes.chroot/usr/local/sbin/koronos-rescue-ui
       - name: Validate shell syntax
         run: bash -n tests/virtualization/run-hypervisor-acceptance.sh
       - name: Validate help path
