@@ -64,18 +64,18 @@ def probe(target: str, sysfs: Path, dry_run: bool) -> dict:
         else:
             target = "installed"
     if target == "auto":
-        marker = read(Path("/run/koronos/boot-target")) or read(Path("/etc/koronos/boot-target-default"))
         cmdline = read(Path("/proc/cmdline"))
-        if marker in {"live", "installer", "recovery", "installed"}:
-            target = marker
-        elif "boot=live" in cmdline:
+        marker = read(Path("/run/koronos/boot-target"))
+        if "boot=live" in cmdline:
             target = "live"
         elif "koronos.target=installer" in cmdline or "boot_target=installer" in cmdline:
             target = "installer"
         elif "koronos.target=recovery" in cmdline or "boot_target=recovery" in cmdline:
             target = "recovery"
+        elif marker in {"live", "installer", "recovery", "installed"}:
+            target = marker
         else:
-            target = "installed"
+            target = read(Path("/etc/koronos/boot-target-default")) or "installed"
     if target not in TARGETS: raise ValueError(f"invalid target: {target}")
     records = []
     for dev in sorted((sysfs / "bus/pci/devices").glob("*")):
