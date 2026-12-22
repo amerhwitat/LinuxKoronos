@@ -1,0 +1,30 @@
+name: LinuxKoronos desktop web-shell checks
+on:
+  push:
+    paths:
+      - "desktop/web-shell/**"
+      - "tests/desktop/**"
+      - ".github/workflows/desktop-web-shell.yml"
+  pull_request:
+    paths:
+      - "desktop/web-shell/**"
+      - "tests/desktop/**"
+      - ".github/workflows/desktop-web-shell.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: JavaScript syntax
+        run: node --check desktop/web-shell/shell.js
+      - name: Desktop contract tests
+        run: python -m unittest discover -s tests/desktop -v
