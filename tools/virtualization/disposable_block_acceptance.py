@@ -72,13 +72,13 @@ def run(device: Path, phase: str, token: str) -> None:
             observed = os.pread(fd, BLOCK_SIZE, OFFSET)
             if observed != expected:
                 raise RuntimeError("read-after-write verification failed")
-            print(f"KORONOS_HWTEST BLOCK_RW PASS bytes={BLOCK_SIZE} offset={OFFSET} disk_bytes={size}")
-            print("KORONOS_HWTEST BLOCK_PERSIST PENDING reboot_and_run_verify")
+            print(f"KORONOS_HWTEST BLOCK_RW=PASS bytes={BLOCK_SIZE} offset={OFFSET} disk_bytes={size}")
+            print("KORONOS_HWTEST BLOCK_PERSIST=PENDING reboot_and_run_verify")
         else:
             observed = os.pread(fd, BLOCK_SIZE, OFFSET)
             if observed != expected:
                 raise RuntimeError("persistence sentinel mismatch after reboot")
-            print(f"KORONOS_HWTEST BLOCK_PERSIST PASS bytes={BLOCK_SIZE} offset={OFFSET} disk_bytes={size}")
+            print(f"KORONOS_HWTEST BLOCK_PERSIST=PASS bytes={BLOCK_SIZE} offset={OFFSET} disk_bytes={size}")
     finally:
         os.close(fd)
 
