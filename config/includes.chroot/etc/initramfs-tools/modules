@@ -1,0 +1,16 @@
+# Virtual NICs: safe to preload; no network configuration is performed here.
+vmxnet3
+e1000
+e1000e
+virtio_net
+# Virtual display and storage drivers.
+vmwgfx
+virtio_gpu
+qxl
+bochs_drm
+vmw_pvscsi
+virtio_blk
+virtio_scsi
+nvme
+ahci
+mptspi
