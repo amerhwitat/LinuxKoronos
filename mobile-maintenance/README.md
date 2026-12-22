@@ -20,6 +20,8 @@ Build separately on each target OS to produce its native executable format. The 
 
 ## Firmware manifest
 
+Device inventory records the ADB manufacturer/model/product, hardware identifier, Android release/SDK and build fingerprint. Fastboot inventory records product, hardware, variant, bootloader version and the current unlock state where the device exposes those variables. Missing variables remain `unknown`; they are never guessed. The frozen PyInstaller build resolves the pinned-key trust store from its bundled resource directory.
+
 The JSON manifest uses schema KORONOS-OEM-FIRMWARE-1 and includes the exact device product plus a partitions array. Each entry has partition, package-relative image, sha256, detached signature, and public_key fields. The public key fingerprint must already be pinned in trust/approved-keys.json. Hash and OpenSSL signature validation occur before flashing is enabled.
 
 Flashing requires fastboot mode, a bootloader that is already OEM-unlocked, an exact product match, verified image hashes and signatures, and an allowlisted partition. The tool refuses bootloader, vbmeta, FRP, persist, modem, userdata, metadata, and arbitrary partition writes. An empty trust list disables flashing by default.
