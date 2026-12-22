@@ -1,5 +1,4 @@
 # Koronos Aurora GRUB 2 theme — 1024x768 SVGA reference layout.
-desktop-image: "/boot/grub/themes/koronos/aurora-background.png"
 title-text: "LINUXKORONOS"
 title-color: "#E8F4FF"
 message-color: "#A9C8E6"
