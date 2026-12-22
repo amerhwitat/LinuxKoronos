@@ -2,6 +2,7 @@
 # HarfBuzz and FriBidi are the shaping/bidirectional text engines used by GTK/Pango.
 fontconfig
 locales
+pango1.0-tools
 fonts-noto-core
 fonts-noto-extra
 fonts-noto-ui-core
