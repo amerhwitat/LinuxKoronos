@@ -1,0 +1,38 @@
+name: Mobile Maintenance GUI
+on:
+  pull_request:
+    paths:
+      - "tools/mobile-maintenance-gui.py"
+      - "tools/build-mobile-maintenance-gui.sh"
+      - "tests/test_mobile_maintenance_gui.py"
+      - ".github/workflows/mobile-maintenance-gui.yml"
+  push:
+    branches: [main, "feat/safe-mobile-maintenance-gui-2026-12"]
+    paths:
+      - "tools/mobile-maintenance-gui.py"
+      - "tools/build-mobile-maintenance-gui.sh"
+      - "tests/test_mobile_maintenance_gui.py"
+      - ".github/workflows/mobile-maintenance-gui.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate source and safety contract
+        run: |
+          python -m py_compile tools/mobile-maintenance-gui.py
+          python -m unittest discover -s tests -p 'test_mobile_maintenance_gui.py' -v
+      - name: Build standalone GUI
+        run: bash tools/build-mobile-maintenance-gui.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: koronos-mobile-maintenance-linux
+          path: dist/mobile-maintenance/
+          if-no-files-found: error
+          retention-days: 30

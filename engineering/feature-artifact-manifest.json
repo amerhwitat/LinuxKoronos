@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "project": "LinuxKoronos",
+  "edition": "linux-hosted-runtime",
+  "status": "scaffold-only",
+  "artifacts": [
+    {
+      "name": "koronos-host",
+      "formats": [
+        "linux-x86_64.tar.gz",
+        "deb",
+        "sha256"
+      ],
+      "gate": "CTest + smoke + package install/uninstall"
+    },
+    {
+      "name": "desktop-console",
+      "formats": [
+        "python-source",
+        "desktop-entry"
+      ],
+      "gate": "launch, bounded process execution and error handling"
+    }
+  ],
+  "features": [
+    [
+      "host-discovery",
+      "uname-based kernel/architecture profile",
+      "implemented; preserve explicit host-managed labeling"
+    ],
+    [
+      "process-adapter",
+      "fork/exec argv runner and exit propagation",
+      "implemented; add timeout/cancellation and adversarial argv tests"
+    ],
+    [
+      "desktop-launcher",
+      "Aurora/Marine/FreeXP/FreeWin11 profile planning/launch",
+      "implemented; validate executable discovery and safe argument handling"
+    ],
+    [
+      "voiceconnect-integration",
+      "credential-free launcher profile",
+      "client/ICE/media transport is external and must not be claimed bundled"
+    ],
+    [
+      "service-observability",
+      "health, logs and process lifecycle",
+      "add read-only metrics and structured diagnostics"
+    ],
+    [
+      "package-delivery",
+      "reproducible tarball and checksums",
+      "add SBOM, provenance and install/upgrade/uninstall tests"
+    ]
+  ],
+  "acceptance": [
+    "Warnings-as-errors C++20 build",
+    "CTest and smoke suite pass",
+    "Package contains only declared files",
+    "Default operation remains unprivileged",
+    "No native-kernel/bare-metal claim"
+  ],
+  "security": [
+    "No sudo or shell interpolation",
+    "No raw-device writes or implicit mounts",
+    "Explicit argv and user consent for process launch"
+  ]
+}

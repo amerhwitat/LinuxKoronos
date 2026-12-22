@@ -1,0 +1,35 @@
+name: W2K shell services
+on:
+  push:
+    paths:
+      - "tools/chm_namespace*"
+      - "tools/chm_shell_services*"
+      - "tests/chm_namespace_tests.cpp"
+      - "tests/chm_shell_services_tests.cpp"
+      - "CMakeLists.txt"
+      - ".github/workflows/w2k-namespace.yml"
+  pull_request:
+    paths:
+      - "tools/chm_namespace*"
+      - "tools/chm_shell_services*"
+      - "tests/chm_namespace_tests.cpp"
+      - "tests/chm_shell_services_tests.cpp"
+      - "CMakeLists.txt"
+      - ".github/workflows/w2k-namespace.yml"
+permissions:
+  contents: read
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build namespace and shell service tests
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -Itools tools/chm_namespace_cli.cpp -o /tmp/koronos-fs
+          g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -Itools tests/chm_namespace_tests.cpp -o /tmp/chm-namespace-tests
+          g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -Itools tests/chm_shell_services_tests.cpp -o /tmp/chm-shell-services-tests
+          /tmp/chm-namespace-tests
+          /tmp/chm-shell-services-tests
+          python3 -m py_compile desktop/koronos_gui.py
+          /tmp/koronos-fs --root "$RUNNER_TEMP" --limit 8
