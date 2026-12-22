@@ -13,6 +13,7 @@ ibus
 ibus-m17n
 ibus-gtk3
 ibus-gtk4
+ibus-wayland
 # Hosted LinuxKoronos graphical session and DRM/KMS userspace.
 weston
 wayland-protocols
@@ -24,3 +25,6 @@ libdrm2
 libgbm1
 mesa-utils
 mesa-vulkan-drivers
+libdrm-tests
+iputils-ping
+isc-dhcp-client
