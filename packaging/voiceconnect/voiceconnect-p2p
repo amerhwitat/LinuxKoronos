@@ -1,19 +1,48 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
 APP_HOME="${VOICECONNECT_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/voiceconnect-p2p}"
-PIN="c323bdfc8081fd608ea09d8d92707699310c9545"
-REPO_URL="https://github.com/amerhwitat/test.git"
-command -v git >/dev/null || { echo "VoiceConnect requires git." >&2; exit 127; }
-command -v node >/dev/null || { echo "VoiceConnect requires Node.js 24 or newer." >&2; exit 127; }
-command -v npm >/dev/null || { echo "VoiceConnect requires npm." >&2; exit 127; }
-node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 24 ? 0 : 1)' || { echo "VoiceConnect requires Node.js 24 or newer; found $(node --version)." >&2; exit 2; }
-if [ ! -d "$APP_HOME/.git" ]; then install -d "$(dirname "$APP_HOME")"; git clone --filter=blob:none --no-checkout "$REPO_URL" "$APP_HOME"; fi
+PIN="6957b067ef74c6b9807c8efb1222dedf1adcedae"
+REPO_URL="https://github.com/amerhwitat/VoiceConnect-P2P.git"
+
+for command_name in git cmake c++ pkg-config; do
+  command -v "$command_name" >/dev/null || {
+    echo "VoiceConnect requires $command_name to build its pinned native client." >&2
+    exit 127
+  }
+done
+
+if [ ! -d "$APP_HOME/.git" ]; then
+  install -d "$(dirname "$APP_HOME")"
+  git clone --filter=blob:none --no-checkout "$REPO_URL" "$APP_HOME"
+fi
+
+ORIGIN="$(git -C "$APP_HOME" remote get-url origin)"
+[ "$ORIGIN" = "$REPO_URL" ] || {
+  echo "Refusing unexpected VoiceConnect source origin: $ORIGIN" >&2
+  exit 4
+}
+
 git -C "$APP_HOME" fetch --depth=1 origin "$PIN"
 git -C "$APP_HOME" checkout --detach "$PIN"
-git -C "$APP_HOME" sparse-checkout init --cone
-git -C "$APP_HOME" sparse-checkout set voiceconnect-p2p
-APP_DIR="$APP_HOME/voiceconnect-p2p"
-test -f "$APP_DIR/package-lock.json" || { echo "Pinned VoiceConnect source is incomplete." >&2; exit 3; }
-if [ ! -d "$APP_DIR/node_modules/electron" ]; then npm --prefix "$APP_DIR" ci --no-audit --no-fund; fi
-cd "$APP_DIR"
-exec npm run desktop
+[ "$(git -C "$APP_HOME" rev-parse HEAD)" = "$PIN" ] || {
+  echo "VoiceConnect source revision does not match the pinned commit." >&2
+  exit 5
+}
+test -s "$APP_HOME/CMakeLists.txt" || {
+  echo "Pinned VoiceConnect source tree is incomplete." >&2
+  exit 3
+}
+
+cmake -S "$APP_HOME" -B "$APP_HOME/build" \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DVOICECONNECT_BUILD_APP=ON \
+  -DVOICECONNECT_BUILD_TESTS=ON
+cmake --build "$APP_HOME/build" --config Release --parallel
+ctest --test-dir "$APP_HOME/build" -C Release --output-on-failure
+
+test -x "$APP_HOME/build/voiceconnect" || {
+  echo "VoiceConnect native GUI was not produced by the build." >&2
+  exit 6
+}
+exec "$APP_HOME/build/voiceconnect"
