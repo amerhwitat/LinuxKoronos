@@ -1,5 +1,4 @@
 # PCI transport and bus dependencies.
-pci_stub
 # Virtual NICs: preload only; no network configuration is performed here.
 vmxnet3
 e1000
