@@ -68,7 +68,7 @@ jobs:
             fi
           done < <(find /etc/apt/sources.list.d -maxdepth 1 -type f -print0)
           sudo apt-get update
-          sudo apt-get install -y cmake g++ make live-build debootstrap squashfs-tools xorriso debian-archive-keyring isolinux syslinux-common syslinux-utils librsvg2-bin cpio python3
+          sudo apt-get install -y cmake g++ make live-build debootstrap squashfs-tools xorriso debian-archive-keyring isolinux syslinux-common syslinux-utils librsvg2-bin cpio python3 qemu-system-x86
           # live-build may remove host syslinux packages during lb binary.
           # Keep the vendor isohybrid executable available independently in /usr/local/bin.
           hybrid_pkg_dir="$(mktemp -d)"
@@ -193,7 +193,7 @@ jobs:
             --mirror-chroot-security http://security.debian.org/debian-security \
             --mirror-binary-security http://security.debian.org/debian-security \
             --syslinux-theme live-build \
-            --bootappend-live "boot=live components quiet"
+            --bootappend-live "boot=live components console=ttyS0,115200n8"
           helper=/usr/lib/live/build/lb_chroot_linux-image
           test -f "$helper"
           grep -Fq '/dists/${LB_DISTRIBUTION}/Contents-' "$helper"
@@ -332,6 +332,36 @@ jobs:
           chm-dither and chm-node-mesh are userspace utilities, not native display
           drivers or a native Koronos networking stack.
           EOF
+
+      - name: Boot the produced ISO in QEMU (Debian-hosted runtime acceptance)
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          iso=linuxkoronos-hosted-live-amd64.iso
+          trace="$RUNNER_TEMP/linuxkoronos-qemu-serial.log"
+          stderr="$RUNNER_TEMP/linuxkoronos-qemu-stderr.log"
+          test -s "$iso"
+          # Debian live-build defaults to the live entry. Serial console is
+          # enabled in the kernel command line above so this test observes the
+          # guest, not merely the ISO9660 header or embedded executable.
+          set +e
+          timeout --signal=TERM --kill-after=10s 100s qemu-system-x86_64 \
+            -machine q35 -accel tcg -cpu max -m 2048 -smp 2 \
+            -boot d -cdrom "$iso" -display none \
+            -serial "file:$trace" -monitor none -no-reboot -no-shutdown \
+            >"$stderr" 2>&1
+          rc=$?
+          set -e
+          cat "$stderr"
+          if [[ "$rc" -ne 124 && "$rc" -ne 137 ]]; then
+            echo "::error::QEMU exited unexpectedly before the bounded boot observation window (rc=$rc)"
+            exit 1
+          fi
+          test -s "$trace" || { echo "::error::Guest produced no serial boot log"; exit 1; }
+          grep -Fq "Linux version " "$trace" || { echo "::error::Guest never entered the Linux kernel"; tail -200 "$trace"; exit 1; }
+          grep -Fq "Run /sbin/init as init process" "$trace" || { echo "::error::Guest kernel did not hand off to PID 1"; tail -200 "$trace"; exit 1; }
+          echo "PASS: BIOS/QEMU boot reached the Linux kernel and PID 1. This validates the Debian-hosted runtime image only, not a native Koronos kernel."
 
       - name: Upload hosted-runtime ISO (not a native Koronos OS release)
         uses: actions/upload-artifact@v4
