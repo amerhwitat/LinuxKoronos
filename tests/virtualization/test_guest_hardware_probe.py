@@ -13,7 +13,8 @@ def test_maps_supported_vmware_and_qemu_devices():
     assert probe.DEVICES[("1b36","0010")] == ("storage","nvme")
 
 def test_all_boot_targets_are_supported():
-    assert probe.TARGETS == {"live","installer","recovery","installed"}
+    assert {"live","installer","recovery","installed"} <= probe.TARGETS
+    assert "auto" in probe.TARGETS
 
 def test_probe_is_read_only_for_storage_and_network_configuration(tmp_path):
     report = probe.probe("recovery", tmp_path, True)
