@@ -1,0 +1,25 @@
+name: LinuxKoronos Desktop Preview Contracts
+on:
+  push:
+    paths:
+      - "desktop/web-shell/**"
+      - "tests/desktop/test_responsive_desktop_contract.py"
+      - "tools/convert-init-video-to-svga-frames.sh"
+      - ".github/workflows/desktop-preview-contracts.yml"
+  pull_request:
+    paths:
+      - "desktop/web-shell/**"
+      - "tests/desktop/test_responsive_desktop_contract.py"
+      - "tools/convert-init-video-to-svga-frames.sh"
+      - ".github/workflows/desktop-preview-contracts.yml"
+permissions:
+  contents: read
+jobs:
+  desktop-contracts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate click, icon, scroll and SVGA fallback contracts
+        run: |
+          python3 tests/desktop/test_responsive_desktop_contract.py
+          bash -n tools/convert-init-video-to-svga-frames.sh
