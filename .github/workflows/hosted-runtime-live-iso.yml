@@ -16,8 +16,10 @@ on:
       - "docs/W2K_ASM_DITHER_CLEANROOM_PORT.md"
       - "docs/man/**"
       - "tools/verify-nic-driver-bundle.sh"
+      - "tools/verify-display-driver-bundle.sh"
       - "config/package-lists/**"
       - "docs/NIC_DRIVER_COVERAGE.md"
+      - "docs/DISPLAY_DRIVER_COVERAGE.md"
       - "docs/FIRMWARE-BOOT-MAP.md"
       - "tests/boot/test-firmware-map.sh"
       - ".github/workflows/hosted-runtime-live-iso.yml"
@@ -36,8 +38,10 @@ on:
       - "docs/W2K_ASM_DITHER_CLEANROOM_PORT.md"
       - "docs/man/**"
       - "tools/verify-nic-driver-bundle.sh"
+      - "tools/verify-display-driver-bundle.sh"
       - "config/package-lists/**"
       - "docs/NIC_DRIVER_COVERAGE.md"
+      - "docs/DISPLAY_DRIVER_COVERAGE.md"
       - ".github/workflows/hosted-runtime-live-iso.yml"
 
 permissions:
@@ -108,6 +112,9 @@ jobs:
 
       - name: Validate Linux NIC driver and firmware package manifest
         run: bash tools/verify-nic-driver-bundle.sh
+
+      - name: Validate Linux display/generic-fallback package manifest
+        run: bash tools/verify-display-driver-bundle.sh
 
       - name: Validate BIOS/UEFI map and Linux-hosted graphics boundary
         run: bash tests/boot/test-firmware-map.sh
@@ -287,6 +294,14 @@ jobs:
               "rfkill",
               "wireless-regdb",
               "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
           }
           installed = set()
           for paragraph in text.split("\n\n"):
