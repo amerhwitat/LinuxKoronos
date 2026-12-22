@@ -1,13 +1,23 @@
-# Virtual NICs: safe to preload; no network configuration is performed here.
+# PCI transport and bus dependencies.
+pci_stub
+# Virtual NICs: preload only; no network configuration is performed here.
 vmxnet3
 e1000
 e1000e
+virtio
+virtio_ring
+virtio_pci
 virtio_net
-# Virtual display and storage drivers.
+# DRM/KMS display stack and virtual adapters.
+drm
+drm_kms_helper
 vmwgfx
 virtio_gpu
 qxl
 bochs_drm
+# Storage transports, SCSI core and block layer.
+scsi_mod
+sd_mod
 vmw_pvscsi
 virtio_blk
 virtio_scsi
