@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=IBus Input Method
+Comment=Start the IBus input method daemon for multilingual input
+Exec=ibus-daemon --daemonize --xim
+Terminal=false
+X-GNOME-Autostart-enabled=true

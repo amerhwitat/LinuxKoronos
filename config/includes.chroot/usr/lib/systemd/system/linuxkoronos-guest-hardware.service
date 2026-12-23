@@ -1,0 +1,15 @@
+[Unit]
+Description=Detect and bind supported VMware/QEMU guest hardware
+Documentation=https://github.com/amerhwitat/LinuxKoronos
+DefaultDependencies=no
+After=systemd-modules-load.service
+Before=network-pre.target display-manager.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/libexec/linuxkoronos/guest_hardware_probe.py --target auto
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

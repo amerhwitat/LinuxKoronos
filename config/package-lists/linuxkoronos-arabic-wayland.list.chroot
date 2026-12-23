@@ -1,0 +1,30 @@
+# Arabic/RTL input, shaping, fonts and an optional Wayland compositor stack.
+# HarfBuzz and FriBidi are the shaping/bidirectional text engines used by GTK/Pango.
+fontconfig
+locales
+pango1.0-tools
+fonts-noto-core
+fonts-noto-extra
+fonts-noto-ui-core
+fonts-hosny-amiri
+libharfbuzz0b
+libfribidi0
+ibus
+ibus-m17n
+ibus-gtk3
+ibus-gtk4
+ibus-wayland
+# Hosted LinuxKoronos graphical session and DRM/KMS userspace.
+weston
+wayland-protocols
+xwayland
+libwayland-client0
+libwayland-server0
+libwayland-egl1
+libdrm2
+libgbm1
+mesa-utils
+mesa-vulkan-drivers
+libdrm-tests
+iputils-ping
+isc-dhcp-client
