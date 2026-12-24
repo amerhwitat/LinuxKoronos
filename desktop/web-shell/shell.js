@@ -7,6 +7,7 @@
   const sizeKey = "linuxkoronos.desktop.iconSize";
   const wallpaperKey = "linuxkoronos.desktop.wallpaper";
   const clickIntervalKey = "linuxkoronos.desktop.doubleClickMs";
+  const directionKey = "linuxkoronos.desktop.direction";
   function clickInterval() {
     const value = Number(localStorage.getItem(clickIntervalKey));
     return Number.isFinite(value) && value >= 150 && value <= 1000 ? value : 280;
@@ -24,6 +25,15 @@
   let clickCount = 0;
   let lastClickPoint = null;
   let zIndex = 10;
+
+  function setDirection(direction) {
+    const rtl = direction === "rtl";
+    document.documentElement.dir = rtl ? "rtl" : "ltr";
+    document.documentElement.lang = rtl ? "ar" : "en";
+    localStorage.setItem(directionKey, rtl ? "rtl" : "ltr");
+    const toggle = $("#rtl");
+    if (toggle) toggle.setAttribute("aria-pressed", String(rtl));
+  }
 
   function setProfile(id) {
     if (!Object.prototype.hasOwnProperty.call(labels,id)) id = "koronos";
@@ -155,7 +165,7 @@
     $("#medium").addEventListener("click",()=>setIconSize(sizes.medium));
     $("#small").addEventListener("click",()=>setIconSize(sizes.small));
     $("#taskbarPosition").addEventListener("click",()=>$("#taskbar").classList.toggle("vertical"));
-    $("#rtl").addEventListener("click",()=>{document.documentElement.dir=document.documentElement.dir==="rtl"?"ltr":"rtl";});
+    $("#rtl").addEventListener("click",()=>setDirection(document.documentElement.dir==="rtl"?"ltr":"rtl"));
     $("#opacity").addEventListener("input",event=>document.documentElement.style.setProperty("--taskbar-opacity",String(Number(event.target.value)/100)));
     $("#start").addEventListener("click",()=>openWindow("Start menu","<p>Choose an application from the desktop shortcuts.</p>"));
     $("#contextMenu").addEventListener("click",event=>{
@@ -185,6 +195,7 @@
   }
 
   setProfile(localStorage.getItem(profileKey)||"koronos");
+  setDirection(localStorage.getItem(directionKey)||"ltr");
   setWallpaper(localStorage.getItem(wallpaperKey)||"aurora");
   setIconSize(iconSize);
   wireShortcuts();
