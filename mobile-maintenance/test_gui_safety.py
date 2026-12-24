@@ -37,6 +37,16 @@ class FlashGuiSafetyTests(unittest.TestCase):
         self.assertIn("does not create firmware", BUILD_SCRIPT)
         self.assertNotIn("fastboot flash", BUILD_SCRIPT.lower())
 
+    def test_flash_requires_typed_serial_confirmation_and_uses_snapshot(self):
+        self.assertIn("simpledialog.askstring", SOURCE)
+        self.assertIn('if typed.strip()!=serial', SOURCE)
+        self.assertIn('plan=tuple(dict(item) for item in self.verified)', SOURCE)
+        self.assertIn('for x in plan:', SOURCE)
+
+    def test_duplicate_partition_entries_are_rejected(self):
+        self.assertIn("seen=set()", SOURCE)
+        self.assertIn('if part in seen:raise ValueError("Duplicate partition entry: "+part)', SOURCE)
+
     def test_no_security_bypass_commands(self):
         forbidden = ("fastboot flashing unlock", "fastboot oem unlock",
                      "fastboot erase frp", "disable-verity", "vbmeta --disable")

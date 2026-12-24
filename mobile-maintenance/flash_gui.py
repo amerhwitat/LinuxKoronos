@@ -3,7 +3,7 @@
 import hashlib,json,re,shutil,subprocess,threading,queue
 from pathlib import Path
 import tkinter as tk
-from tkinter import filedialog,messagebox,ttk
+from tkinter import filedialog,messagebox,simpledialog,ttk
 
 ROOT=Path(__file__).resolve().parent
 TRUST=ROOT/"trust"/"approved-keys.json"
@@ -129,10 +129,12 @@ class App(tk.Tk):
             trust=json.loads(TRUST.read_text(encoding="utf-8"))
             keys={x.lower() for x in trust.get("approved_key_sha256",[]) if re.fullmatch(r"[0-9a-fA-F]{64}",x)}
             if not keys:raise ValueError("No OEM signing keys are pinned; flashing is disabled by default")
-            checked=[]; base=self.package.parent
+            checked=[]; seen=set(); base=self.package.parent
             for item in m.get("partitions",[]):
                 part=item.get("partition","")
                 if part not in ALLOWED:raise ValueError("Partition blocked by safety policy: "+part)
+                if part in seen:raise ValueError("Duplicate partition entry: "+part)
+                seen.add(part)
                 img=child(base,item["image"]); sig=child(base,item["signature"]); key=child(base,item["public_key"])
                 if not all(x.is_file() for x in (img,sig,key)):raise ValueError("Package is incomplete")
                 if sha(img)!=item.get("sha256","").lower():raise ValueError("Image hash mismatch: "+part)
@@ -164,17 +166,29 @@ class App(tk.Tk):
                 raise RuntimeError("Device product/unlock state changed; refusing to flash")
         except Exception as e:
             self.log("PRE-FLASH CHECK FAILED: "+str(e)); messagebox.showerror("Pre-flash check failed",str(e)); return
+        serial=self.device["serial"]
+        product=self.manifest["product"]
+        plan=tuple(dict(item) for item in self.verified)
         if not messagebox.askyesno("Confirm","Flashing can erase data. Confirm OEM-authorized unlock and verified backup. Continue?"):return
+        typed=simpledialog.askstring("Confirm device serial", "Type the complete device serial to authorize this flash:\\n"+serial, parent=self)
+        if typed is None:return
+        if typed.strip()!=serial:
+            self.log("FLASH CANCELLED: typed serial did not match selected device.")
+            messagebox.showwarning("Cancelled","Device serial did not match. Nothing was flashed.")
+            return
         self.flashbtn.configure(state="disabled")
+        self.log("Starting signed firmware plan for "+product+" on "+serial)
         def work():
             try:
-                for x in self.verified:
-                    self.log("fastboot flash "+x["partition"])
-                    rc,out=run(["fastboot","-s",self.device["serial"],"flash",x["partition"],x["image"]]); self.log(out)
+                for x in plan:
+                    self.log("fastboot -s "+serial+" flash "+x["partition"])
+                    rc,out=run(["fastboot","-s",serial,"flash",x["partition"],x["image"]]); self.log(out)
                     if rc:raise RuntimeError("fastboot failed: "+x["partition"])
                 self.log("Flash commands completed. Reboot and verify the device.")
                 self.post_ui(lambda:messagebox.showinfo("Complete","Commands completed; verify boot and data on device."))
-            except Exception as e:self.log("FLASH ERROR: "+str(e)); self.post_ui(lambda message=str(e):messagebox.showerror("Flash error",message))
+            except Exception as e:
+                self.log("FLASH ERROR: "+str(e))
+                self.post_ui(lambda message=str(e):messagebox.showerror("Flash error",message))
             finally:self.post_ui(self.refresh)
         threading.Thread(target=work,daemon=True).start()
 

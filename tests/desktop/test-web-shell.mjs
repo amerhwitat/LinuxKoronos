@@ -72,3 +72,14 @@ test('wallpaper presets are selectable and persisted', () => {
     assert.ok(css.includes('data-wallpaper="' + name + '"'), name);
   }
 });
+
+test('Arabic RTL toggle persists direction, language and accessible pressed state', () => {
+  assert.match(html, /id="rtl"[^>]*aria-pressed="false"/);
+  assert.match(js, /const directionKey = "linuxkoronos\.desktop\.direction"/);
+  assert.match(js, /function setDirection\(direction\)/);
+  assert.match(js, /document\.documentElement\.lang = rtl \? "ar" : "en"/);
+  assert.match(js, /localStorage\.setItem\(directionKey, rtl \? "rtl" : "ltr"\)/);
+  assert.match(js, /toggle\.setAttribute\("aria-pressed", String\(rtl\)\)/);
+  assert.match(js, /setDirection\(localStorage\.getItem\(directionKey\)\|\|"ltr"\)/);
+  assert.match(css, /html\[lang="ar"\][^\n]*Noto Sans Arabic/);
+});

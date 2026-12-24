@@ -22,6 +22,6 @@ Build separately on each target OS to produce its native executable format. The 
 
 The JSON manifest uses schema KORONOS-OEM-FIRMWARE-1 and includes the exact device product plus a partitions array. Each entry has partition, package-relative image, sha256, detached signature, and public_key fields. The public key fingerprint must already be pinned in trust/approved-keys.json. Hash and OpenSSL signature validation occur before flashing is enabled.
 
-Flashing requires fastboot mode, a bootloader that is already OEM-unlocked, an exact product match, verified image hashes and signatures, and an allowlisted partition. The tool refuses bootloader, vbmeta, FRP, persist, modem, userdata, metadata, and arbitrary partition writes. An empty trust list disables flashing by default.
+Flashing requires fastboot mode, a bootloader that is already OEM-unlocked, an exact product match, verified image hashes and signatures, an allowlisted partition, a fresh live-device recheck, and typed confirmation of the selected device serial. Duplicate partition entries are rejected. The flash worker uses an immutable snapshot of the verified plan so later GUI selection changes cannot redirect an in-progress operation. The tool refuses bootloader, vbmeta, FRP, persist, modem, userdata, metadata, and arbitrary partition writes. An empty trust list disables flashing by default.
 
 Raw partition flashing is not a data-preserving upgrade. Prefer an OEM-signed OTA that explicitly supports retaining user data. This tool does not promise preservation of app-private data or contacts.
