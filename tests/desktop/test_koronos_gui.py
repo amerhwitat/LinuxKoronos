@@ -14,6 +14,12 @@ class KoronosGuiContractTests(unittest.TestCase):
         self.assertIn("[binary, *args]", source)
         self.assertIn("check=False", source)
         self.assertNotIn("shell=True", source)
+        self.assertIn("subprocess.Popen(command", source)
+        self.assertIn("start_new_session=(os.name == \"posix\")", source)
+        self.assertIn("os.killpg(proc.pid, signal.SIGTERM)", source)
+        self.assertIn("threading.Thread(", source)
+        self.assertIn("def stop_process(self)", source)
+        self.assertIn("Stop launched process tree", source)
 
 if __name__ == "__main__":
     unittest.main()
