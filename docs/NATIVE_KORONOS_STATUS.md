@@ -1,6 +1,6 @@
 # Native Koronos integration status
 
-Last reviewed: 2026-12-09
+Last reviewed: 2026-12-28
 
 ## Source of truth
 
@@ -46,3 +46,17 @@ device drivers. The hosted executable is useful for developer workflows but
 is not the freestanding Koronos kernel, a native desktop, or a flashable phone
 image. Keep native-kernel source changes in ChimeraIIOS and use this document
 to track the cross-repository acceptance boundary.
+
+
+## Latest hosted ISO evidence (2026-12-28)
+
+The hosted-runtime workflow completed successfully in
+[run 51557269496](https://github.com/amerhwitat/LinuxKoronos/actions/runs/51557269496).
+It uploaded the retained artifact `linuxkoronos-hosted-live-amd64`
+(668,786,683 bytes; artifact ID `17756722887`).
+
+This confirms the Debian-based hosted live image and its checksum/build
+pipeline only. It does **not** change the native status above: this repository
+still has no independently verified freestanding Koronos kernel boot. Native
+kernel, firmware, driver, and target-boot acceptance remain owned by the
+ChimeraIIOS source and its release matrix.
