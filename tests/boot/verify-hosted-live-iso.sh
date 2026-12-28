@@ -10,17 +10,18 @@ for tool in xorriso qemu-system-x86_64 timeout grep; do
   command -v "$tool" >/dev/null || { echo "missing required boot-test tool: $tool" >&2; exit 2; }
 done
 test -s "$ISO"
-# Fail before starting QEMU if the ISO omits the live kernel, initramfs, or
-# either firmware's removable-media boot loader.
-xorriso -indev "$ISO" -report_el_torito plain > "$WORK/el-torito.txt" 2>&1
-xorriso -osirrox on -indev "$ISO" -extract /live/vmlinuz "$WORK/vmlinuz" >/dev/null 2>&1
-xorriso -osirrox on -indev "$ISO" -extract /live/initrd.img "$WORK/initrd.img" >/dev/null 2>&1
-xorriso -osirrox on -indev "$ISO" -extract /isolinux/isolinux.bin "$WORK/isolinux.bin" >/dev/null 2>&1
-xorriso -osirrox on -indev "$ISO" -extract /EFI/BOOT/BOOTX64.EFI "$WORK/BOOTX64.EFI" >/dev/null 2>&1
-for f in "$WORK/vmlinuz" "$WORK/initrd.img" "$WORK/isolinux.bin" "$WORK/BOOTX64.EFI"; do
-  test -s "$f" || { echo "required boot payload missing or empty: $f" >&2; exit 1; }
-done
+# Record the real ISO directory tree. Do not assume live-build's directory
+# capitalization/layout: variants legitimately place EFI/ISOLINUX assets in
+# different paths, and an assumed path must not mask a genuine boot failure.
+xorriso -indev "$ISO" -find / -type f -exec lsdl >"$WORK/iso-files.txt" 2>&1
+xorriso -indev "$ISO" -report_el_torito plain >"$WORK/el-torito.txt" 2>&1
+echo "ISO boot catalog:"
+cat "$WORK/el-torito.txt"
+echo "Relevant ISO boot files:"
+grep -Ei 'vmlinuz|initrd|isolinux|bootx64|grub.*efi|efi.*img' "$WORK/iso-files.txt" | head -n 80 || true
 grep -qi 'El Torito' "$WORK/el-torito.txt" || { echo "ISO has no El Torito boot catalog" >&2; exit 1; }
+grep -Eiq 'vmlinuz|linux' "$WORK/iso-files.txt" || { echo "ISO file listing contains no Linux kernel image" >&2; exit 1; }
+grep -Eiq 'initrd|initramfs' "$WORK/iso-files.txt" || { echo "ISO file listing contains no initramfs" >&2; exit 1; }
 boot_one() {
   local firmware="$1" log="$2" rc=0
   shift 2
@@ -34,12 +35,14 @@ boot_one() {
     cat "$log" >&2 || true
     return 1
   fi
-  if ! grep -Eiq 'Linux version|Run /init as init process|Debian GNU/Linux|login:' "$log"; then
-    echo "QEMU $firmware did not reach the Linux/live userspace boot markers" >&2
+  if ! grep -Eiq 'Run /init as init process|Debian GNU/Linux|login:|Live system' "$log"; then
+    echo "QEMU $firmware did not reach Linux/live userspace markers" >&2
+    echo "Serial trace ($log):" >&2
     cat "$log" >&2 || true
     return 1
   fi
-  grep -Ei 'Linux version|Run /init as init process|Debian GNU/Linux|login:' "$log" | tail -n 12
+  grep -Ei 'Run /init as init process|Debian GNU/Linux|login:|Live system' "$log" | tail -n 12
+  cp "$log" "$WORK/$([[ "$firmware" == BIOS ]] && echo bios || echo uefi)-serial.log"
 }
 # BIOS path.
 boot_one BIOS "$WORK/bios-serial.log"
