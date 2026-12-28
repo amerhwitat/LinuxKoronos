@@ -42,7 +42,7 @@ boot_one() {
     return 1
   fi
   grep -Ei 'Run /init as init process|Debian GNU/Linux|login:|Live system' "$log" | tail -n 12
-  cp "$log" "$WORK/$([[ "$firmware" == BIOS ]] && echo bios || echo uefi)-serial.log"
+  echo "Saved $firmware serial trace: $log"
 }
 # BIOS path.
 boot_one BIOS "$WORK/bios-serial.log"
