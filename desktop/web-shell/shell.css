@@ -40,3 +40,9 @@ html[data-profile="nonos"] .window{background:rgba(3,18,25,.97);border-color:#39
 #referenceRail button{height:42px;min-height:42px;padding:4px;border:0;border-radius:8px;background:rgba(255,255,255,.04);color:#50dfe7;font-size:20px}
 html[data-profile="nonos"] #referenceRail{display:flex}
 html[data-profile="nonos"] #topbar .toolbar{display:none}
+
+.demo-notice{padding:8px 10px;border:1px solid #ffffff24;border-radius:8px;color:#c5d8e4;font-size:11px;margin:0 0 14px}
+.demo-file-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px}
+.demo-file-grid>div{min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:1px solid #ffffff1a;border-radius:9px;background:#ffffff0a;color:#eaffeb;font-size:24px}
+.demo-file-grid strong{font-size:11px;font-weight:550;text-align:center}
+html[data-profile="sunset"] .demo-file-grid>div{background:rgba(54,117,69,.4);border-color:#a9f5b044}
