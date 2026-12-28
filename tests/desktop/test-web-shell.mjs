@@ -85,6 +85,8 @@ test('Sunset and NØNOS reference themes are selectable and persisted', () => {
   assert.match(js, /data-launch-app/);
   assert.ok(css.includes('data-wallpaper="sunset"'));
   assert.ok(css.includes('data-wallpaper="nonos"'));
+  assert.ok(html.includes('<option value="sunset">Sunset Lake</option>'));
+  assert.ok(html.includes('<option value="nonos">NØNOS Dark</option>'));
 });
 
 test('Sunset sample file manager labels demo content instead of claiming host files', () => {
