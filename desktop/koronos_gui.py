@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tk desktop front-end for the Linux-hosted Koronos process adapter."""
 from __future__ import annotations
-import json, os, shlex, shutil, subprocess, tkinter as tk
+import json, os, queue, shlex, shutil, subprocess, threading, tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
@@ -27,8 +27,12 @@ class KoronosDesktop(tk.Tk):
         self.command = tk.StringVar(value="/usr/bin/id -u")
         self.search_query = tk.StringVar()
         self.status = tk.StringVar(value="Ready — Linux remains the host operating system.")
+        self._runner_events = queue.Queue()
+        self._active_process = None
+        self._runner_thread = None
         self._build()
         self.refresh()
+        self.after(100, self._poll_runner_events)
 
     def _build(self):
         style = ttk.Style(self)
@@ -58,7 +62,10 @@ class KoronosDesktop(tk.Tk):
         ttk.Label(runner, text="Executable and arguments (quoted arguments supported):").pack(anchor="w")
         entry = ttk.Entry(runner, textvariable=self.command); entry.pack(fill="x", pady=6)
         entry.bind("<Return>", lambda _event: self.run_process())
-        ttk.Button(runner, text="Run process", command=self.run_process).pack(anchor="e")
+        controls = ttk.Frame(runner); controls.pack(fill="x")
+        ttk.Button(controls, text="Run process", command=self.run_process).pack(side="right")
+        self.stop_button = ttk.Button(controls, text="Stop process", command=self.stop_process, state="disabled")
+        self.stop_button.pack(side="right", padx=8)
         ttk.Label(root, textvariable=self.status, foreground="#315b86").pack(anchor="w")
 
     def _append(self, text):
@@ -136,16 +143,75 @@ class KoronosDesktop(tk.Tk):
         self.show("info"); self.show("profile")
 
     def run_process(self):
+        if self._active_process is not None:
+            self.status.set("A process is already running; stop it before starting another.")
+            return
         try:
             argv = shlex.split(self.command.get())
             if not argv: raise ValueError("Enter an executable and optional arguments.")
-            result = self._invoke(["run", "--", *argv], timeout=60)
-            body = result.stdout + result.stderr
-            self._append("$ koronos-host run -- " + shlex.join(argv) + "\n" +
-                         (body or "(no output)") + f"\nexit={result.returncode}")
-            self.status.set(f"Process finished with exit status {result.returncode}.")
-        except (OSError, subprocess.SubprocessError, ValueError) as exc:
-            messagebox.showerror("Process launch failed", str(exc)); self.status.set("Process launch failed.")
+            binary = self.runtime.get().strip()
+            if not binary: raise ValueError("Select a koronos-host executable first.")
+            command = [binary, "run", "--", *argv]
+            process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                       text=True, encoding="utf-8", errors="replace")
+            self._active_process = process
+            self.stop_button.configure(state="normal")
+            self.status.set(f"Running {argv[0]} — the desktop remains responsive.")
+            self._append("$ " + shlex.join(command) + "\n[process started]")
+            self._runner_thread = threading.Thread(
+                target=self._collect_process, args=(process, argv), daemon=True)
+            self._runner_thread.start()
+        except (OSError, ValueError) as exc:
+            self._active_process = None
+            self.stop_button.configure(state="disabled")
+            messagebox.showerror("Process launch failed", str(exc))
+            self.status.set("Process launch failed.")
+
+    def _collect_process(self, process, argv):
+        try:
+            stdout, stderr = process.communicate(timeout=60)
+            self._runner_events.put(("finished", argv, stdout, stderr, process.returncode))
+        except subprocess.TimeoutExpired:
+            process.terminate()
+            try:
+                stdout, stderr = process.communicate(timeout=3)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                stdout, stderr = process.communicate()
+            self._runner_events.put(("timeout", argv, stdout, stderr, process.returncode))
+        except Exception as exc:
+            self._runner_events.put(("error", argv, str(exc), "", None))
+
+    def _poll_runner_events(self):
+        try:
+            while True:
+                kind, argv, stdout, stderr, code = self._runner_events.get_nowait()
+                body = (stdout or "") + (stderr or "")
+                self._append(body or "(no output)")
+                if kind == "finished":
+                    self.status.set(f"Process finished with exit status {code}.")
+                elif kind == "timeout":
+                    self.status.set("Process exceeded the 60-second limit and was terminated.")
+                else:
+                    self.status.set("Process monitor failed: " + stdout)
+                self._active_process = None
+                self._runner_thread = None
+                self.stop_button.configure(state="disabled")
+        except queue.Empty:
+            pass
+        self.after(100, self._poll_runner_events)
+
+    def stop_process(self):
+        process = self._active_process
+        if process is None or process.poll() is not None:
+            self.status.set("No running process to stop.")
+            return
+        try:
+            process.terminate()
+            self.status.set("Termination requested; waiting for process cleanup.")
+        except OSError as exc:
+            messagebox.showerror("Stop process failed", str(exc))
+            self.status.set("Could not stop the process.")
 
 if __name__ == "__main__":
     KoronosDesktop().mainloop()
