@@ -60,6 +60,7 @@ class KoronosDesktop(tk.Tk):
         entry = ttk.Entry(runner, textvariable=self.command); entry.pack(fill="x", pady=6)
         entry.bind("<Return>", lambda _event: self.run_process())
         ttk.Button(runner, text="Run process", command=self.run_process).pack(anchor="e")
+        ttk.Button(runner, text="Stop launched process tree", command=self.stop_process).pack(anchor="e")
         ttk.Label(root, textvariable=self.status, foreground="#315b86").pack(anchor="w")
 
     def _append(self, text):
