@@ -78,7 +78,9 @@
   function openApp(id) {
     const title = id === "voiceconnect" ? "VoiceConnect" : id.charAt(0).toUpperCase()+id.slice(1);
     const descriptions = {
-      files:"File manager preview. File operations are not connected to the host filesystem.",
+      files: document.documentElement.dataset.profile === "sunset"
+        ? '<p class="demo-notice">Sample desktop layout — these entries are visual demo content, not files mounted from the host.</p><div class="demo-file-grid"><div>📁<strong>Album 1</strong></div><div>📁<strong>Album 2</strong></div><div>📁<strong>Album 3</strong></div><div>🖼<strong>silksong never.png</strong></div><div>📝<strong>Writeup.txt</strong></div></div>'
+        : "File manager preview. File operations are not connected to the host filesystem.",
       terminal:"Terminal preview. This browser shell does not execute host commands.",
       voiceconnect:"VoiceConnect launcher preview. Install the separate VoiceConnect client to place real peer-to-peer calls.",
       browser:"Browser application placeholder.",
@@ -188,8 +190,9 @@
     $("#date").textContent=now.toLocaleDateString();
   }
 
-  setProfile(localStorage.getItem(profileKey)||"koronos");
-  setWallpaper(localStorage.getItem(wallpaperKey)||"aurora");
+  const initialProfile=localStorage.getItem(profileKey)||"koronos";
+  setProfile(initialProfile);
+  setWallpaper(localStorage.getItem(wallpaperKey)||(initialProfile==="sunset"?"sunset":initialProfile==="nonos"?"nonos":"aurora"));
   setIconSize(iconSize);
   wireShortcuts();
   wire();
