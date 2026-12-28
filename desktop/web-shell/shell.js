@@ -16,7 +16,7 @@
     const value = Number(localStorage.getItem(clickDistanceKey));
     return Number.isFinite(value) && value >= 2 && value <= 16 ? value : 6;
   }
-  const labels = {chimera:"ChimeraIIOS",octavian:"OctavianOS",aurora:"Aurora",koronos:"Koronos",nova:"Nova",mobile:"Mobile OS"};
+  const labels = {chimera:"ChimeraIIOS",octavian:"OctavianOS",aurora:"Aurora",koronos:"Koronos",nova:"Nova",mobile:"Mobile OS",sunset:"Sunset Forest",nonos:"NØNOS SYSTEMS"};
   const sizes = {large:92,medium:56,small:32};
   let iconSize = Number(localStorage.getItem(sizeKey)) || sizes.medium;
   let selected = null;
@@ -40,7 +40,7 @@
   }
 
   function setWallpaper(name) {
-    const allowed = ["aurora","marine","glass","night"];
+    const allowed = ["aurora","marine","glass","night","sunset","nonos"];
     if (!allowed.includes(name)) name = "aurora";
     document.documentElement.dataset.wallpaper = name;
     $("#wallpaper").value = name;
@@ -149,6 +149,10 @@
   }
 
   function wire() {
+    $("#referenceRail").addEventListener("click",event=>{
+      const launcher=event.target.closest("[data-launch-app]");
+      if(launcher)openApp(launcher.dataset.launchApp);
+    });
     $("#profile").addEventListener("change",event=>setProfile(event.target.value));
     $("#wallpaper").addEventListener("change",event=>setWallpaper(event.target.value));
     $("#large").addEventListener("click",()=>setIconSize(sizes.large));
