@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tk desktop front-end for the Linux-hosted Koronos process adapter."""
 from __future__ import annotations
-import json, os, shlex, shutil, subprocess, tkinter as tk
+import json, os, shlex, shutil, signal, subprocess, threading, tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
@@ -27,6 +27,7 @@ class KoronosDesktop(tk.Tk):
         self.command = tk.StringVar(value="/usr/bin/id -u")
         self.search_query = tk.StringVar()
         self.status = tk.StringVar(value="Ready — Linux remains the host operating system.")
+        self._launched_process = None
         self._build()
         self.refresh()
 
@@ -136,16 +137,54 @@ class KoronosDesktop(tk.Tk):
         self.show("info"); self.show("profile")
 
     def run_process(self):
+        if self._launched_process is not None and self._launched_process.poll() is None:
+            self.status.set("A GUI-launched process is already running; stop it before starting another.")
+            return
         try:
             argv = shlex.split(self.command.get())
             if not argv: raise ValueError("Enter an executable and optional arguments.")
-            result = self._invoke(["run", "--", *argv], timeout=60)
-            body = result.stdout + result.stderr
-            self._append("$ koronos-host run -- " + shlex.join(argv) + "\n" +
-                         (body or "(no output)") + f"\nexit={result.returncode}")
-            self.status.set(f"Process finished with exit status {result.returncode}.")
+            # Run the host adapter as an argv vector, never through a shell. A
+            # separate process group lets Stop target only this GUI-launched job.
+            binary = self.runtime.get().strip()
+            if not binary: raise ValueError("Select a koronos-host executable first.")
+            command = [binary, "run", "--", *argv]
+            proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    text=True, start_new_session=(os.name == "posix"))
+            self._launched_process = proc
+            self._append("$ " + shlex.join(command) + "\n[process started; UI remains responsive]")
+            self.status.set(f"Running GUI-launched process PID {proc.pid}.")
+            def collect():
+                try:
+                    output, _ = proc.communicate()
+                except Exception as exc:
+                    output = f"Output collection failed: {exc}"
+                self.after(0, self._process_finished, proc, output)
+            threading.Thread(target=collect, name="koronos-process-output", daemon=True).start()
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
             messagebox.showerror("Process launch failed", str(exc)); self.status.set("Process launch failed.")
+
+    def _process_finished(self, proc, output):
+        self._append((output or "(no output)") + f"\\nexit={proc.returncode}")
+        if self._launched_process is proc:
+            self._launched_process = None
+        self.status.set(f"Process finished with exit status {proc.returncode}.")
+
+    def stop_process(self):
+        proc = self._launched_process
+        if proc is None or proc.poll() is not None:
+            self.status.set("No GUI-launched process is running.")
+            return
+        try:
+            if os.name == "posix":
+                os.killpg(proc.pid, signal.SIGTERM)
+            else:
+                proc.terminate()
+            self.status.set(f"Stop requested for GUI-launched process group {proc.pid}.")
+        except ProcessLookupError:
+            self.status.set("Process has already exited.")
+        except OSError as exc:
+            messagebox.showerror("Stop process failed", str(exc))
+            self.status.set("Unable to stop the GUI-launched process.")
 
 if __name__ == "__main__":
     KoronosDesktop().mainloop()
