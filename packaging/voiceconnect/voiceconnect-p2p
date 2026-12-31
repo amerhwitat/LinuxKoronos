@@ -25,7 +25,7 @@ ORIGIN="$(git -C "$APP_HOME" remote get-url origin)"
 
 git -C "$APP_HOME" fetch --depth=1 origin "$PIN"
 git -C "$APP_HOME" checkout --detach "$PIN"
-[ "$(git -C "$APP_HOME" rev-parse HEAD)" = "$PIN" ] || {
+[ "$(cd "$APP_HOME" && git rev-parse HEAD)" = "$PIN" ] || {
   echo "VoiceConnect source revision does not match the pinned commit." >&2
   exit 5
 }
