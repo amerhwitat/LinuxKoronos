@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Authorized Android maintenance GUI. No security-control bypasses."""
-import hashlib,json,re,shutil,subprocess,threading,queue
+import hashlib,json,re,shutil,subprocess,threading,queue,sys
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog,messagebox,ttk
 
 ROOT=Path(__file__).resolve().parent
-TRUST=ROOT/"trust"/"approved-keys.json"
+# PyInstaller places --add-data files under _MEIPASS, not beside the executable.
+RESOURCE_ROOT=Path(getattr(sys,"_MEIPASS",ROOT)).resolve()
+TRUST=RESOURCE_ROOT/"trust"/"approved-keys.json"
 ALLOWED={"boot","vendor_boot","dtbo","recovery","system","vendor","product","super"}
 
 def run(args):
@@ -93,7 +95,7 @@ class App(tk.Tk):
                     def prop(k):
                         try:return run(["adb","-s",serial,"shell","getprop",k])[1].strip().splitlines()[0]
                         except Exception:return "unknown"
-                    found.append({"serial":serial,"mode":"adb","model":prop("ro.product.model"),"product":prop("ro.product.device"),"version":prop("ro.build.version.release")})
+                    found.append({"serial":serial,"mode":"adb","manufacturer":prop("ro.product.manufacturer"),"model":prop("ro.product.model"),"product":prop("ro.product.device"),"hardware":prop("ro.hardware"),"version":prop("ro.build.version.release"),"sdk":prop("ro.build.version.sdk"),"fingerprint":prop("ro.build.fingerprint")})
         if shutil.which("fastboot"):
             rc,out=run(["fastboot","devices"]); self.log("fastboot devices\n"+out)
             for line in out.splitlines():
@@ -102,7 +104,10 @@ class App(tk.Tk):
                     serial=a[0]
                     _,p=run(["fastboot","-s",serial,"getvar","product"])
                     _,u=run(["fastboot","-s",serial,"getvar","unlocked"])
-                    found.append({"serial":serial,"mode":"fastboot","product":var(p,"product"),"unlocked":var(u,"unlocked")})
+                    _,v=run(["fastboot","-s",serial,"getvar","variant"])
+                    _,h=run(["fastboot","-s",serial,"getvar","hardware"])
+                    _,bl=run(["fastboot","-s",serial,"getvar","version-bootloader"])
+                    found.append({"serial":serial,"mode":"fastboot","product":var(p,"product"),"hardware":var(h,"hardware"),"variant":var(v,"variant"),"bootloader":var(bl,"version-bootloader"),"unlocked":var(u,"unlocked")})
         self.devices=found
         self.device_select.configure(values=[d["serial"]+" ("+d["mode"]+") "+d.get("model",d.get("product","")) for d in found])
         if found:
