@@ -72,3 +72,26 @@ test('wallpaper presets are selectable and persisted', () => {
     assert.ok(css.includes('data-wallpaper="' + name + '"'), name);
   }
 });
+
+
+test('Sunset and NØNOS reference themes are selectable and persisted', () => {
+  for (const [id, label] of [['sunset', 'Sunset Forest'], ['nonos', 'NØNOS Systems']]) {
+    assert.ok(html.includes('value="' + id + '"'));
+    assert.ok(html.includes(label));
+    assert.ok(js.includes(id + ':'));
+    assert.ok(css.includes('data-profile="' + id + '"'));
+  }
+  assert.ok(html.includes('id="referenceRail"'));
+  assert.match(js, /data-launch-app/);
+  assert.ok(css.includes('data-wallpaper="sunset"'));
+  assert.ok(css.includes('data-wallpaper="nonos"'));
+  assert.ok(html.includes('<option value="sunset">Sunset Lake</option>'));
+  assert.ok(html.includes('<option value="nonos">NØNOS Dark</option>'));
+});
+
+test('Sunset sample file manager labels demo content instead of claiming host files', () => {
+  assert.ok(js.includes('Sample desktop layout'));
+  assert.ok(js.includes('Album 1'));
+  assert.ok(js.includes('silksong never.png'));
+  assert.ok(js.includes('Writeup.txt'));
+});

@@ -16,10 +16,13 @@ on:
       - "docs/W2K_ASM_DITHER_CLEANROOM_PORT.md"
       - "docs/man/**"
       - "tools/verify-nic-driver-bundle.sh"
+      - "tools/verify-display-driver-bundle.sh"
       - "config/package-lists/**"
       - "docs/NIC_DRIVER_COVERAGE.md"
+      - "docs/DISPLAY_DRIVER_COVERAGE.md"
       - "docs/FIRMWARE-BOOT-MAP.md"
       - "tests/boot/test-firmware-map.sh"
+      - "tests/boot/verify-hosted-live-iso.sh"
       - ".github/workflows/hosted-runtime-live-iso.yml"
   push:
     branches: [main]
@@ -36,8 +39,10 @@ on:
       - "docs/W2K_ASM_DITHER_CLEANROOM_PORT.md"
       - "docs/man/**"
       - "tools/verify-nic-driver-bundle.sh"
+      - "tools/verify-display-driver-bundle.sh"
       - "config/package-lists/**"
       - "docs/NIC_DRIVER_COVERAGE.md"
+      - "docs/DISPLAY_DRIVER_COVERAGE.md"
       - ".github/workflows/hosted-runtime-live-iso.yml"
 
 permissions:
@@ -64,7 +69,7 @@ jobs:
             fi
           done < <(find /etc/apt/sources.list.d -maxdepth 1 -type f -print0)
           sudo apt-get update
-          sudo apt-get install -y cmake g++ make live-build debootstrap squashfs-tools xorriso debian-archive-keyring isolinux syslinux-common syslinux-utils librsvg2-bin cpio python3
+          sudo apt-get install -y cmake g++ make live-build debootstrap squashfs-tools xorriso debian-archive-keyring isolinux syslinux-common syslinux-utils librsvg2-bin cpio python3 qemu-system-x86 ovmf
           # live-build may remove host syslinux packages during lb binary.
           # Keep the vendor isohybrid executable available independently in /usr/local/bin.
           hybrid_pkg_dir="$(mktemp -d)"
@@ -108,6 +113,9 @@ jobs:
 
       - name: Validate Linux NIC driver and firmware package manifest
         run: bash tools/verify-nic-driver-bundle.sh
+
+      - name: Validate Linux display/generic-fallback package manifest
+        run: bash tools/verify-display-driver-bundle.sh
 
       - name: Validate BIOS/UEFI map and Linux-hosted graphics boundary
         run: bash tests/boot/test-firmware-map.sh
@@ -186,7 +194,7 @@ jobs:
             --mirror-chroot-security http://security.debian.org/debian-security \
             --mirror-binary-security http://security.debian.org/debian-security \
             --syslinux-theme live-build \
-            --bootappend-live "boot=live components quiet"
+            --bootappend-live "boot=live components console=tty0 console=ttyS0,115200n8"
           helper=/usr/lib/live/build/lb_chroot_linux-image
           test -f "$helper"
           grep -Fq '/dists/${LB_DISTRIBUTION}/Contents-' "$helper"
@@ -287,6 +295,14 @@ jobs:
               "rfkill",
               "wireless-regdb",
               "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
           }
           installed = set()
           for paragraph in text.split("\n\n"):
@@ -317,6 +333,11 @@ jobs:
           chm-dither and chm-node-mesh are userspace utilities, not native display
           drivers or a native Koronos networking stack.
           EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
 
       - name: Upload hosted-runtime ISO (not a native Koronos OS release)
         uses: actions/upload-artifact@v4

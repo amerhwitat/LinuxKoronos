@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tk desktop front-end for the Linux-hosted Koronos process adapter."""
 from __future__ import annotations
-import os, shlex, shutil, subprocess, tkinter as tk
+import json, os, shlex, shutil, signal, subprocess, threading, tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
@@ -21,11 +21,13 @@ class KoronosDesktop(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("LinuxKoronos Runtime Console")
-        self.geometry("860x620")
+        self.geometry("800x600" if self.winfo_screenwidth() < 1024 or self.winfo_screenheight() < 768 else "860x620")
         self.minsize(680, 480)
         self.runtime = tk.StringVar(value=locate_runtime())
         self.command = tk.StringVar(value="/usr/bin/id -u")
+        self.search_query = tk.StringVar()
         self.status = tk.StringVar(value="Ready — Linux remains the host operating system.")
+        self._launched_process = None
         self._build()
         self.refresh()
 
@@ -43,7 +45,13 @@ class KoronosDesktop(tk.Tk):
         actions = ttk.Frame(root); actions.pack(fill="x", pady=(0, 10))
         ttk.Button(actions, text="Host information", command=lambda: self.show("info")).pack(side="left")
         ttk.Button(actions, text="Runtime profile", command=lambda: self.show("profile")).pack(side="left", padx=8)
+        ttk.Button(actions, text="Read-only files", command=self.show_files).pack(side="left", padx=8)
         ttk.Button(actions, text="Clear output", command=self.clear).pack(side="right")
+        search = ttk.Frame(root); search.pack(fill="x", pady=(0, 8))
+        ttk.Label(search, text="Search home files").pack(side="left")
+        query = ttk.Entry(search, textvariable=self.search_query); query.pack(side="left", fill="x", expand=True, padx=8)
+        query.bind("<Return>", lambda _event: self.search_files())
+        ttk.Button(search, text="Search", command=self.search_files).pack(side="right")
         self.output = tk.Text(root, wrap="word", height=18, font=("TkFixedFont", 10), state="disabled")
         self.output.pack(fill="both", expand=True)
         runner = ttk.LabelFrame(root, text="Run a local process through Koronos", padding=10)
@@ -52,6 +60,7 @@ class KoronosDesktop(tk.Tk):
         entry = ttk.Entry(runner, textvariable=self.command); entry.pack(fill="x", pady=6)
         entry.bind("<Return>", lambda _event: self.run_process())
         ttk.Button(runner, text="Run process", command=self.run_process).pack(anchor="e")
+        ttk.Button(runner, text="Stop launched process tree", command=self.stop_process).pack(anchor="e")
         ttk.Label(root, textvariable=self.status, foreground="#315b86").pack(anchor="w")
 
     def _append(self, text):
@@ -77,20 +86,106 @@ class KoronosDesktop(tk.Tk):
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
             messagebox.showerror("Koronos runtime error", str(exc)); self.status.set("Runtime command failed.")
 
+    def _find_namespace_binary(self):
+        candidates = [shutil.which("koronos-fs")]
+        runtime = self.runtime.get().strip()
+        if runtime:
+            candidates.append(str(Path(runtime).resolve().parent / "koronos-fs"))
+        candidates.extend(("/usr/local/bin/koronos-fs", "/usr/bin/koronos-fs"))
+        return next((p for p in candidates if p and Path(p).is_file() and os.access(p, os.X_OK)), None)
+
+    def search_files(self):
+        query = self.search_query.get().strip()
+        if not query:
+            self.status.set("Enter a file or folder name to search.")
+            return
+        binary = self._find_namespace_binary()
+        if not binary:
+            self.status.set("Read-only file provider is not installed.")
+            return
+        try:
+            result = subprocess.run([binary, "--root", str(Path.home()), "--query", query, "--limit", "100"],
+                                    capture_output=True, text=True, timeout=20, check=False)
+            if result.returncode:
+                raise RuntimeError(result.stderr.strip() or f"search exited {result.returncode}")
+            payload = json.loads(result.stdout)
+            rows = payload.get("items", [])
+            self._append("$ koronos-fs --query " + shlex.quote(query) + "\n" +
+                         ("\n".join(f"{r.get('name')}  [{r.get('kind')}]  {r.get('id')}" for r in rows) or "No matches."))
+            self.status.set(f"Read-only search: {len(rows)} match(es).")
+        except (OSError, subprocess.SubprocessError, ValueError, RuntimeError) as exc:
+            messagebox.showerror("Namespace search error", str(exc))
+            self.status.set("Read-only search failed.")
+
+    def show_files(self):
+        binary = self._find_namespace_binary()
+        if not binary:
+            self.status.set("Read-only file provider is not installed.")
+            self._append("koronos-fs is not installed; build/install the LinuxKoronos package first.")
+            return
+        try:
+            result = subprocess.run([binary, "--root", str(Path.home()), "--limit", "128"],
+                                    capture_output=True, text=True, timeout=12, check=False)
+            body = result.stdout + result.stderr
+            self._append("$ koronos-fs --root HOME --limit 128\n" +
+                         (body or "(no output)") + f"\nexit={result.returncode}")
+            self.status.set(f"Read-only namespace: exit {result.returncode}")
+        except (OSError, subprocess.SubprocessError) as exc:
+            messagebox.showerror("Namespace provider error", str(exc))
+            self.status.set("Read-only namespace request failed.")
+
     def refresh(self):
         self.show("info"); self.show("profile")
 
     def run_process(self):
+        if self._launched_process is not None and self._launched_process.poll() is None:
+            self.status.set("A GUI-launched process is already running; stop it before starting another.")
+            return
         try:
             argv = shlex.split(self.command.get())
             if not argv: raise ValueError("Enter an executable and optional arguments.")
-            result = self._invoke(["run", "--", *argv], timeout=60)
-            body = result.stdout + result.stderr
-            self._append("$ koronos-host run -- " + shlex.join(argv) + "\n" +
-                         (body or "(no output)") + f"\nexit={result.returncode}")
-            self.status.set(f"Process finished with exit status {result.returncode}.")
+            # Run the host adapter as an argv vector, never through a shell. A
+            # separate process group lets Stop target only this GUI-launched job.
+            binary = self.runtime.get().strip()
+            if not binary: raise ValueError("Select a koronos-host executable first.")
+            command = [binary, "run", "--", *argv]
+            proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    text=True, start_new_session=(os.name == "posix"))
+            self._launched_process = proc
+            self._append("$ " + shlex.join(command) + "\n[process started; UI remains responsive]")
+            self.status.set(f"Running GUI-launched process PID {proc.pid}.")
+            def collect():
+                try:
+                    output, _ = proc.communicate()
+                except Exception as exc:
+                    output = f"Output collection failed: {exc}"
+                self.after(0, self._process_finished, proc, output)
+            threading.Thread(target=collect, name="koronos-process-output", daemon=True).start()
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
             messagebox.showerror("Process launch failed", str(exc)); self.status.set("Process launch failed.")
+
+    def _process_finished(self, proc, output):
+        self._append((output or "(no output)") + f"\\nexit={proc.returncode}")
+        if self._launched_process is proc:
+            self._launched_process = None
+        self.status.set(f"Process finished with exit status {proc.returncode}.")
+
+    def stop_process(self):
+        proc = self._launched_process
+        if proc is None or proc.poll() is not None:
+            self.status.set("No GUI-launched process is running.")
+            return
+        try:
+            if os.name == "posix":
+                os.killpg(proc.pid, signal.SIGTERM)
+            else:
+                proc.terminate()
+            self.status.set(f"Stop requested for GUI-launched process group {proc.pid}.")
+        except ProcessLookupError:
+            self.status.set("Process has already exited.")
+        except OSError as exc:
+            messagebox.showerror("Stop process failed", str(exc))
+            self.status.set("Unable to stop the GUI-launched process.")
 
 if __name__ == "__main__":
     KoronosDesktop().mainloop()

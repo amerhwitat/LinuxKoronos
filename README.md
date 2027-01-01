@@ -9,8 +9,6 @@ LinuxKoronos is a hosted Koronos runtime for Linux builders and Linux workstatio
 - **Process adapter:** starts a named executable with an explicit argument vector using `fork(2)` and `execvp(3)`; it does not invoke a shell.
 - **Desktop profile launcher:** validates Aurora, Marine, FreeXP or FreeWin11 and can launch the separately installed `octavian-desktop-shell` with a fixed argument vector. Its plan explicitly reports `linux-hosted-process` and `koronos_native_claim=false`.
 - **Exit propagation:** waits for the child, retries interrupted waits, and propagates exit status or signal-derived status.
-- **Read-only network diagnostics:** DNS resolution and HTTPS checks against independent endpoints; optional public-IP/ISP lookup only with `--public-ip`.
-- **Browser/settings launchers:** opens web search, the desktop network panel, and VPN/network settings where the Linux desktop provides supported launchers.
 - **Unprivileged by default:** no sudo, raw-device writes, filesystem mounts, bootloader changes, or implicit device permissions.
 
 ## Build and test
@@ -33,26 +31,23 @@ The Linux builder workflow uses Ubuntu 24.04, warnings-as-errors, CTest, process
 koronos-host info
 koronos-host profile
 koronos-host run -- /usr/bin/id -u
-koronos-host web-search Linux networking documentation
-koronos-host network-settings
-koronos-host vpn-settings
-koronos-host netdiag
-koronos-host netdiag --public-ip
-```
-
-`netdiag` checks DNS and two HTTPS endpoints, and reports whether standard proxy environment variables are present without exposing their values. `--public-ip` explicitly contacts ipinfo.io and prints its returned IP/ASN metadata; this shares the public IP with that provider. A failed endpoint alone does not establish ISP blocking. VPN settings are opened for the user to configure; the command does not create VPN profiles or change routing. `web-search` opens DuckDuckGo in the default browser. These launchers require an appropriate desktop session and `xdg-open` / GNOME Network settings where applicable.\n\nInstall the binary under `~/.local/bin` or `/usr/local/bin`. The Linux package also includes an optional `share/applications/voiceconnect-p2p.desktop` launcher and `voiceconnect-p2p` URI-handler registration for the separately installed VoiceConnect desktop client. The client executable must be installed independently and available as `voiceconnect`; LinuxKoronos does not bundle it or provide WebRTC/media transport. An optional user systemd probe unit is provided at `packaging/systemd/koronos-host-info.service`; it reports host runtime information and is not a long-running init replacement.
 koronos-host desktop --profile aurora --plan
 koronos-host desktop --profile marine --launch
 ```
 
 Install the binary under `~/.local/bin` or `/usr/local/bin`. The Linux package also installs a credential-free `share/voiceconnect/voiceconnect.json` profile and an optional `share/applications/voiceconnect-p2p.desktop` launcher for the separately installed VoiceConnect desktop client. The client executable must be installed independently and available as `voiceconnect`; LinuxKoronos does not bundle it or provide WebRTC/media transport. See [VoiceConnect ICE/TURN integration](docs/VOICECONNECT_ICE_TURN_INTEGRATION.md) for the authenticated rendezvous, ephemeral TURN credential, peer-approval and acceptance contract. An optional user systemd probe unit is provided at `packaging/systemd/koronos-host-info.service`; it reports host runtime information and is not a long-running init replacement.
 
-## Shared userspace utilities
 
-- **chm-dither:** a clean-room C++17 RGB555-to-RGB332 ordered-dither utility with bounds checks and a self-test. It adapts the use case described by the supplied W2K-ASM DITH775.ASM reference; it is not a bit-for-bit translation of Windows assembly and is not a kernel driver.
-- **chm-node-mesh:** an opt-in mutual-TLS metadata exchange client/server. Peers require explicit approval, CA validation and certificate fingerprint pinning. Model/driver metadata is stored in JSON; model weights, driver binaries, private keys and user data are never exchanged. The service binds to localhost by default and does not scan networks.
+## Driver bundles (Linux-hosted, not Koronos-native)
 
-These tools run in the Linux-hosted userspace. They do not implement a freestanding Koronos network stack or display driver.
+- NIC/firmware manifest: `config/package-lists/linuxkoronos-network-drivers.list.chroot` (validated by `tools/verify-nic-driver-bundle.sh`).
+- Display/GPU Xorg + generic fallback manifest: `config/package-lists/linuxkoronos-display-drivers.list.chroot` (validated by `tools/verify-display-driver-bundle.sh`). Generic VESA/fbdev fallbacks are kept for Live/Installer/Recovery safety; hardware-specific acceleration is best-effort and not a physical-hardware acceptance claim.
+
+## Driver bundles (Linux-hosted, not Koronos-native)
+
+- NIC/firmware manifest: `config/package-lists/linuxkoronos-network-drivers.list.chroot` (validated by `tools/verify-nic-driver-bundle.sh`).
+- Display/GPU Xorg + generic fallback manifest: `config/package-lists/linuxkoronos-display-drivers.list.chroot` (validated by `tools/verify-display-driver-bundle.sh`). Generic VESA/fbdev fallbacks are kept for Live/Installer/Recovery safety; hardware-specific acceleration is best-effort and not a physical-hardware acceptance claim.
+
 ## Desktop GUI
 
 A Tkinter desktop console is available at `desktop/koronos_gui.py`. It exposes the implemented host information/profile commands and a bounded, explicit local process runner. It launches argument vectors without a shell and does not elevate privileges. Run it with `python3 desktop/koronos_gui.py`; set `KORONOS_HOST` if the runtime binary is not on PATH. The Linux package includes the GUI source and a desktop entry; the host must provide Python Tk support.

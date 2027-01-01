@@ -1,0 +1,15 @@
+# LinuxKoronos is Linux-hosted: these are Debian Linux display/GPU drivers and
+# firmware, not Koronos-native modules. Generic fallback support is preferred
+# for live/installer/recovery boot safety; hardware-specific acceleration is
+# best-effort and depends on the selected Debian kernel/userspace.
+xserver-xorg-video-all
+xserver-xorg-video-vesa
+xserver-xorg-video-fbdev
+xserver-xorg-video-amdgpu
+xserver-xorg-video-ati
+xserver-xorg-video-intel
+xserver-xorg-video-nouveau
+xserver-xorg-video-qxl
+xserver-xorg-video-vmware
+mesa-utils
+firmware-amd-graphics

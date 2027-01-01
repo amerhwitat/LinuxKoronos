@@ -17,3 +17,35 @@ html[data-wallpaper="aurora"] #desktop{background:radial-gradient(ellipse at 76%
 html[data-wallpaper="marine"] #desktop{background:radial-gradient(ellipse at 70% 15%,rgba(75,180,255,.42),transparent 42%),linear-gradient(145deg,#041c32,#0c496b 56%,#071b34)}
 html[data-wallpaper="glass"] #desktop{background:radial-gradient(ellipse at 50% 0%,rgba(190,225,255,.28),transparent 46%),linear-gradient(145deg,#172638,#526d83 50%,#122236)}
 html[data-wallpaper="night"] #desktop{background:radial-gradient(ellipse at 80% 25%,rgba(110,90,210,.2),transparent 42%),linear-gradient(145deg,#050814,#101329 60%,#080b18)}
+
+
+/* Uploaded desktop references: warm forest file desktop and NØNOS workstation. */
+html[data-profile="sunset"]{--accent:#48df70;--panel:rgba(28,67,44,.94);--glass:rgba(24,43,34,.86);--stroke:rgba(192,255,195,.24);color:#f4fff2}
+html[data-profile="sunset"] #shell{background:linear-gradient(180deg,#272441 0%,#51304f 36%,#db765e 62%,#f1a35b 72%,#252039 100%)}
+html[data-profile="sunset"] #desktop{background:radial-gradient(circle at 54% 50%,#fff7c4 0 8px,transparent 12px),radial-gradient(ellipse at 52% 72%,rgba(255,188,111,.72),transparent 34%),linear-gradient(180deg,transparent 52%,rgba(30,22,45,.34))}
+html[data-profile="sunset"] .shortcut .glyph{background:linear-gradient(150deg,#57f17c,#12b85b);color:#073d20;border-radius:7px 7px 12px 12px;box-shadow:inset 0 1px 0 #ffffffaa,0 7px 16px #0005}
+html[data-profile="sunset"] #taskbar{background:rgba(18,23,36,.8)}
+html[data-profile="sunset"] .window{background:rgba(31,62,42,.94);border-color:rgba(173,255,177,.42)}
+html[data-profile="nonos"]{--accent:#39dce5;--panel:rgba(3,17,24,.97);--glass:rgba(3,13,20,.94);--stroke:rgba(67,218,229,.22);color:#e9fbff}
+html[data-profile="nonos"] #shell{background:radial-gradient(ellipse at 55% 30%,#103b4b 0,transparent 48%),linear-gradient(145deg,#02080d,#07151e 62%,#020609)}
+html[data-profile="nonos"] #topbar{background:rgba(2,10,15,.96);border-color:#16434c}
+html[data-profile="nonos"] .brand-mark{background:linear-gradient(145deg,#6af2ee,#15596a);color:#001a20}
+html[data-profile="nonos"] #brandName{letter-spacing:.14em;color:#61eaf0}
+html[data-profile="nonos"] .preview-tag{border-color:#1e5963;color:#85cdd1}
+html[data-profile="nonos"] #desktop{margin-left:48px;background:radial-gradient(ellipse at 56% 32%,rgba(20,111,130,.2),transparent 58%)}
+html[data-profile="nonos"] #taskbar{margin-left:48px;justify-content:center;background:rgba(2,12,18,.92);border-color:#17434c}
+html[data-profile="nonos"] #status{margin-left:48px;background:#020a0f;color:#81aeb6}
+html[data-profile="nonos"] .window{background:rgba(3,18,25,.97);border-color:#39cbd7}
+#referenceRail{display:none;position:absolute;z-index:30;top:74px;bottom:26px;left:0;width:48px;padding:10px 5px;gap:8px;flex-direction:column;background:rgba(3,15,22,.96);border-right:1px solid #17434c}
+#referenceRail button{height:42px;min-height:42px;padding:4px;border:0;border-radius:8px;background:rgba(255,255,255,.04);color:#50dfe7;font-size:20px}
+html[data-profile="nonos"] #referenceRail{display:flex}
+html[data-profile="nonos"] #topbar .toolbar{display:none}
+
+.demo-notice{padding:8px 10px;border:1px solid #ffffff24;border-radius:8px;color:#c5d8e4;font-size:11px;margin:0 0 14px}
+.demo-file-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px}
+.demo-file-grid>div{min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:1px solid #ffffff1a;border-radius:9px;background:#ffffff0a;color:#eaffeb;font-size:24px}
+.demo-file-grid strong{font-size:11px;font-weight:550;text-align:center}
+html[data-profile="sunset"] .demo-file-grid>div{background:rgba(54,117,69,.4);border-color:#a9f5b044}
+
+html[data-wallpaper="sunset"] #desktop{background:radial-gradient(circle at 54% 50%,#fff7c4 0 8px,transparent 12px),radial-gradient(ellipse at 52% 72%,rgba(255,188,111,.62),transparent 34%),linear-gradient(180deg,#272441 0%,#51304f 36%,#db765e 62%,#f1a35b 72%,#252039 100%)}
+html[data-wallpaper="nonos"] #desktop{background:radial-gradient(ellipse at 56% 32%,rgba(20,111,130,.2),transparent 58%),linear-gradient(145deg,#02080d,#07151e 62%,#020609)}
