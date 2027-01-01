@@ -219,12 +219,29 @@ jobs:
           # latter, so restore it between every phase that consumes it.
           mkdir -p config/bootloaders/isolinux
           cp -a /usr/share/live/build/bootloaders/isolinux/. config/bootloaders/isolinux/
-          # live-build's default isolinux.cfg has "timeout 0", which pauses
-          # indefinitely at the boot menu under headless BIOS QEMU. Give the
-          # default live entry a 5-second autoboot timeout so the kernel and
-          # initramfs actually start (console=ttyS0 is already appended above).
-          sed -i -e 's/^timeout 0$/timeout 50/' config/bootloaders/isolinux/isolinux.cfg
-          grep -Fq 'timeout 50' config/bootloaders/isolinux/isolinux.cfg
+          # live-build's lb_config step regenerates config/bootloaders/isolinux
+          # with "timeout 0" and its default live.cfg without a serial console,
+          # which stalls headless BIOS QEMU. config/includes.binary/isolinux is
+          # copied over binary/isolinux by lb_binary_includes after the theme
+          # rebuild and before lb_binary_iso packs the final ISO.
+          mkdir -p config/includes.binary/isolinux
+          printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' \
+            > config/includes.binary/isolinux/isolinux.cfg
+          printf '%s\n' \
+            'label live-' \
+            $'\tmenu label ^Live ()' \
+            $'\tmenu default' \
+            $'\tkernel /live/vmlinuz' \
+            $'\tappend initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8' \
+            '' \
+            'label live--failsafe' \
+            $'\tmenu label ^Live ( failsafe)' \
+            $'\tmenu default' \
+            $'\tkernel /live/vmlinuz' \
+            $'\tappend initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal' \
+            > config/includes.binary/isolinux/live.cfg
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
           # Debian mode does not generate live-build's expected bootlogo input.
           # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
           # provide a valid empty newc archive so the subsequent theme rebuild

@@ -22,6 +22,14 @@ grep -Ei 'vmlinuz|initrd|isolinux|bootx64|grub.*efi|efi.*img' "$WORK/iso-files.t
 grep -qi 'El Torito' "$WORK/el-torito.txt" || { echo "ISO has no El Torito boot catalog" >&2; exit 1; }
 grep -Eiq 'vmlinuz|linux' "$WORK/iso-files.txt" || { echo "ISO file listing contains no Linux kernel image" >&2; exit 1; }
 grep -Eiq 'initrd|initramfs' "$WORK/iso-files.txt" || { echo "ISO file listing contains no initramfs" >&2; exit 1; }
+# Confirm the actual ISO's ISOLINUX config autoboots with a serial console;
+# a menu with "timeout 0" or no ttyS0 kernel argument cannot pass headless
+# BIOS boot and would otherwise only surface as an empty serial log.
+xorriso -osirrox on -indev "$ISO" \
+  -extract /isolinux/isolinux.cfg "$WORK/isolinux.cfg" \
+  -extract /isolinux/live.cfg "$WORK/live.cfg" >/dev/null 2>&1
+grep -Fq 'timeout 50' "$WORK/isolinux.cfg" || { echo "ISO /isolinux/isolinux.cfg has no autoboot timeout" >&2; exit 1; }
+grep -Fq 'console=ttyS0,115200n8' "$WORK/live.cfg" || { echo "ISO /isolinux/live.cfg has no serial console" >&2; exit 1; }
 boot_one() {
   local firmware="$1" log="$2" rc=0
   shift 2
