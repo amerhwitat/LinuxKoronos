@@ -229,14 +229,2213 @@ jobs:
             > config/includes.binary/isolinux/isolinux.cfg
           printf '%s\n' \
             'label live-' \
-            $'\tmenu label ^Live ()' \
-            $'\tmenu default' \
+            
+          mkdir -p config/hooks/normal
+          cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
+          #!/bin/sh
+          set -eu
+          if [ -d binary/isolinux ]; then
+            printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' > binary/isolinux/isolinux.cfg
+            cat > binary/isolinux/live.cfg <<'CFG'
+          label live-
+          	menu label ^Live ()
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
+
+          label live--failsafe
+          	menu label ^Live ( failsafe)
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
+          CFG
+          fi
+          HOOK
+          chmod 0755 config/hooks/normal/0900-isolinux-autoboot.hook.binary
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
+          # Debian mode does not generate live-build's expected bootlogo input.
+          # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
+          # provide a valid empty newc archive so the subsequent theme rebuild
+          # can populate it from the selected theme (not an executable payload).
+          : | cpio -o -H newc > config/bootloaders/isolinux/bootlogo
+          test -s config/bootloaders/isolinux/bootlogo
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_mod" config/bootloaders/isolinux/vesamenu.c32
+          stage_isolinux_assets() {
+            sudo install -d /root/isolinux
+            sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+            sudo install -m 0644 "$vesamenu_mod" /root/isolinux/vesamenu.c32
+            sudo test -s /root/isolinux/isolinux.bin
+            sudo test -s /root/isolinux/vesamenu.c32
+          }
+          stage_isolinux_assets
+          sha256sum config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32 | tee boot-assets.sha256
+          # Keep the required vendor files available to each live-build phase.
+          sudo env "PATH=/usr/local/bin:$PATH" lb bootstrap
+          stage_isolinux_assets
+          sudo env "PATH=/usr/local/bin:$PATH" lb chroot
+          stage_isolinux_assets
+          # /root is intentionally not traversable by the unprivileged runner;
+          # hash the root-owned staging files with sudo, while keeping the
+          # checksum report in the workspace for artifact/debug visibility.
+          sudo sha256sum /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32 | tee root-isolinux-assets.sha256
+          sudo env "PATH=/usr/local/bin:$PATH" lb binary
+
+      - name: Verify ISO and generate checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso"
+          file "$iso"
+          sha256sum "$iso" | tee linuxkoronos-hosted-live-amd64.iso.sha256
+          cp "$iso" linuxkoronos-hosted-live-amd64.iso
+          # Verify the exact hosted runtime built and smoke-tested above is
+          # embedded in the live root filesystem. This is an ISO payload
+          # integrity check, not a bare-metal Koronos boot claim.
+          squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
+          extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
+          test -s "$squashfs"
+          unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
+          sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          cat > linuxkoronos-iso-boundary.txt <<'EOF'
+          ISO payload verification passed: /usr/local/bin/koronos-host inside
+          the Debian live filesystem is byte-identical to the host-built and
+          smoke-tested executable. The image still boots Debian Linux; this is
+          not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
+          EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
+
+      - name: Upload hosted-runtime ISO (not a native Koronos OS release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
+          path: |
+            linuxkoronos-hosted-live-amd64.iso
+            linuxkoronos-hosted-live-amd64.iso.sha256
+            linuxkoronos-hosted-runtime-in-iso.sha256
+            linuxkoronos-iso-boundary.txt
+          if-no-files-found: error
+          retention-days: 30
+\tmenu label ^Live ( failsafe)' \
             $'\tkernel /live/vmlinuz' \
-            $'\tappend initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8' \
+            $'\tappend initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal' \
+            > config/includes.binary/isolinux/live.cfg
+          mkdir -p config/hooks/normal
+          cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
+          #!/bin/sh
+          set -eu
+          if [ -d binary/isolinux ]; then
+            printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' > binary/isolinux/isolinux.cfg
+            cat > binary/isolinux/live.cfg <<'CFG'
+          label live-
+          	menu label ^Live ()
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
+
+          label live--failsafe
+          	menu label ^Live ( failsafe)
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
+          CFG
+          fi
+          HOOK
+          chmod 0755 config/hooks/normal/0900-isolinux-autoboot.hook.binary
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
+          # Debian mode does not generate live-build's expected bootlogo input.
+          # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
+          # provide a valid empty newc archive so the subsequent theme rebuild
+          # can populate it from the selected theme (not an executable payload).
+          : | cpio -o -H newc > config/bootloaders/isolinux/bootlogo
+          test -s config/bootloaders/isolinux/bootlogo
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_mod" config/bootloaders/isolinux/vesamenu.c32
+          stage_isolinux_assets() {
+            sudo install -d /root/isolinux
+            sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+            sudo install -m 0644 "$vesamenu_mod" /root/isolinux/vesamenu.c32
+            sudo test -s /root/isolinux/isolinux.bin
+            sudo test -s /root/isolinux/vesamenu.c32
+          }
+          stage_isolinux_assets
+          sha256sum config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32 | tee boot-assets.sha256
+          # Keep the required vendor files available to each live-build phase.
+          sudo env "PATH=/usr/local/bin:$PATH" lb bootstrap
+          stage_isolinux_assets
+          sudo env "PATH=/usr/local/bin:$PATH" lb chroot
+          stage_isolinux_assets
+          # /root is intentionally not traversable by the unprivileged runner;
+          # hash the root-owned staging files with sudo, while keeping the
+          # checksum report in the workspace for artifact/debug visibility.
+          sudo sha256sum /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32 | tee root-isolinux-assets.sha256
+          sudo env "PATH=/usr/local/bin:$PATH" lb binary
+
+      - name: Verify ISO and generate checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso"
+          file "$iso"
+          sha256sum "$iso" | tee linuxkoronos-hosted-live-amd64.iso.sha256
+          cp "$iso" linuxkoronos-hosted-live-amd64.iso
+          # Verify the exact hosted runtime built and smoke-tested above is
+          # embedded in the live root filesystem. This is an ISO payload
+          # integrity check, not a bare-metal Koronos boot claim.
+          squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
+          extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
+          test -s "$squashfs"
+          unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
+          sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          cat > linuxkoronos-iso-boundary.txt <<'EOF'
+          ISO payload verification passed: /usr/local/bin/koronos-host inside
+          the Debian live filesystem is byte-identical to the host-built and
+          smoke-tested executable. The image still boots Debian Linux; this is
+          not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
+          EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
+
+      - name: Upload hosted-runtime ISO (not a native Koronos OS release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
+          path: |
+            linuxkoronos-hosted-live-amd64.iso
+            linuxkoronos-hosted-live-amd64.iso.sha256
+            linuxkoronos-hosted-runtime-in-iso.sha256
+            linuxkoronos-iso-boundary.txt
+          if-no-files-found: error
+          retention-days: 30
+\tmenu label ^Live' \
+            
+          mkdir -p config/hooks/normal
+          cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
+          #!/bin/sh
+          set -eu
+          if [ -d binary/isolinux ]; then
+            printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' > binary/isolinux/isolinux.cfg
+            cat > binary/isolinux/live.cfg <<'CFG'
+          label live-
+          	menu label ^Live ()
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
+
+          label live--failsafe
+          	menu label ^Live ( failsafe)
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
+          CFG
+          fi
+          HOOK
+          chmod 0755 config/hooks/normal/0900-isolinux-autoboot.hook.binary
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
+          # Debian mode does not generate live-build's expected bootlogo input.
+          # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
+          # provide a valid empty newc archive so the subsequent theme rebuild
+          # can populate it from the selected theme (not an executable payload).
+          : | cpio -o -H newc > config/bootloaders/isolinux/bootlogo
+          test -s config/bootloaders/isolinux/bootlogo
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_mod" config/bootloaders/isolinux/vesamenu.c32
+          stage_isolinux_assets() {
+            sudo install -d /root/isolinux
+            sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+            sudo install -m 0644 "$vesamenu_mod" /root/isolinux/vesamenu.c32
+            sudo test -s /root/isolinux/isolinux.bin
+            sudo test -s /root/isolinux/vesamenu.c32
+          }
+          stage_isolinux_assets
+          sha256sum config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32 | tee boot-assets.sha256
+          # Keep the required vendor files available to each live-build phase.
+          sudo env "PATH=/usr/local/bin:$PATH" lb bootstrap
+          stage_isolinux_assets
+          sudo env "PATH=/usr/local/bin:$PATH" lb chroot
+          stage_isolinux_assets
+          # /root is intentionally not traversable by the unprivileged runner;
+          # hash the root-owned staging files with sudo, while keeping the
+          # checksum report in the workspace for artifact/debug visibility.
+          sudo sha256sum /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32 | tee root-isolinux-assets.sha256
+          sudo env "PATH=/usr/local/bin:$PATH" lb binary
+
+      - name: Verify ISO and generate checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso"
+          file "$iso"
+          sha256sum "$iso" | tee linuxkoronos-hosted-live-amd64.iso.sha256
+          cp "$iso" linuxkoronos-hosted-live-amd64.iso
+          # Verify the exact hosted runtime built and smoke-tested above is
+          # embedded in the live root filesystem. This is an ISO payload
+          # integrity check, not a bare-metal Koronos boot claim.
+          squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
+          extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
+          test -s "$squashfs"
+          unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
+          sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          cat > linuxkoronos-iso-boundary.txt <<'EOF'
+          ISO payload verification passed: /usr/local/bin/koronos-host inside
+          the Debian live filesystem is byte-identical to the host-built and
+          smoke-tested executable. The image still boots Debian Linux; this is
+          not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
+          EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
+
+      - name: Upload hosted-runtime ISO (not a native Koronos OS release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
+          path: |
+            linuxkoronos-hosted-live-amd64.iso
+            linuxkoronos-hosted-live-amd64.iso.sha256
+            linuxkoronos-hosted-runtime-in-iso.sha256
+            linuxkoronos-iso-boundary.txt
+          if-no-files-found: error
+          retention-days: 30
+\tmenu label ^Live ( failsafe)' \
+            $'\tkernel /live/vmlinuz' \
+            $'\tappend initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal' \
+            > config/includes.binary/isolinux/live.cfg
+          mkdir -p config/hooks/normal
+          cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
+          #!/bin/sh
+          set -eu
+          if [ -d binary/isolinux ]; then
+            printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' > binary/isolinux/isolinux.cfg
+            cat > binary/isolinux/live.cfg <<'CFG'
+          label live-
+          	menu label ^Live ()
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
+
+          label live--failsafe
+          	menu label ^Live ( failsafe)
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
+          CFG
+          fi
+          HOOK
+          chmod 0755 config/hooks/normal/0900-isolinux-autoboot.hook.binary
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
+          # Debian mode does not generate live-build's expected bootlogo input.
+          # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
+          # provide a valid empty newc archive so the subsequent theme rebuild
+          # can populate it from the selected theme (not an executable payload).
+          : | cpio -o -H newc > config/bootloaders/isolinux/bootlogo
+          test -s config/bootloaders/isolinux/bootlogo
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_mod" config/bootloaders/isolinux/vesamenu.c32
+          stage_isolinux_assets() {
+            sudo install -d /root/isolinux
+            sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+            sudo install -m 0644 "$vesamenu_mod" /root/isolinux/vesamenu.c32
+            sudo test -s /root/isolinux/isolinux.bin
+            sudo test -s /root/isolinux/vesamenu.c32
+          }
+          stage_isolinux_assets
+          sha256sum config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32 | tee boot-assets.sha256
+          # Keep the required vendor files available to each live-build phase.
+          sudo env "PATH=/usr/local/bin:$PATH" lb bootstrap
+          stage_isolinux_assets
+          sudo env "PATH=/usr/local/bin:$PATH" lb chroot
+          stage_isolinux_assets
+          # /root is intentionally not traversable by the unprivileged runner;
+          # hash the root-owned staging files with sudo, while keeping the
+          # checksum report in the workspace for artifact/debug visibility.
+          sudo sha256sum /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32 | tee root-isolinux-assets.sha256
+          sudo env "PATH=/usr/local/bin:$PATH" lb binary
+
+      - name: Verify ISO and generate checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso"
+          file "$iso"
+          sha256sum "$iso" | tee linuxkoronos-hosted-live-amd64.iso.sha256
+          cp "$iso" linuxkoronos-hosted-live-amd64.iso
+          # Verify the exact hosted runtime built and smoke-tested above is
+          # embedded in the live root filesystem. This is an ISO payload
+          # integrity check, not a bare-metal Koronos boot claim.
+          squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
+          extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
+          test -s "$squashfs"
+          unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
+          sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          cat > linuxkoronos-iso-boundary.txt <<'EOF'
+          ISO payload verification passed: /usr/local/bin/koronos-host inside
+          the Debian live filesystem is byte-identical to the host-built and
+          smoke-tested executable. The image still boots Debian Linux; this is
+          not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
+          EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
+
+      - name: Upload hosted-runtime ISO (not a native Koronos OS release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
+          path: |
+            linuxkoronos-hosted-live-amd64.iso
+            linuxkoronos-hosted-live-amd64.iso.sha256
+            linuxkoronos-hosted-runtime-in-iso.sha256
+            linuxkoronos-iso-boundary.txt
+          if-no-files-found: error
+          retention-days: 30
+\tmenu default' \
+            
+          mkdir -p config/hooks/normal
+          cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
+          #!/bin/sh
+          set -eu
+          if [ -d binary/isolinux ]; then
+            printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' > binary/isolinux/isolinux.cfg
+            cat > binary/isolinux/live.cfg <<'CFG'
+          label live-
+          	menu label ^Live ()
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
+
+          label live--failsafe
+          	menu label ^Live ( failsafe)
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
+          CFG
+          fi
+          HOOK
+          chmod 0755 config/hooks/normal/0900-isolinux-autoboot.hook.binary
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
+          # Debian mode does not generate live-build's expected bootlogo input.
+          # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
+          # provide a valid empty newc archive so the subsequent theme rebuild
+          # can populate it from the selected theme (not an executable payload).
+          : | cpio -o -H newc > config/bootloaders/isolinux/bootlogo
+          test -s config/bootloaders/isolinux/bootlogo
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_mod" config/bootloaders/isolinux/vesamenu.c32
+          stage_isolinux_assets() {
+            sudo install -d /root/isolinux
+            sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+            sudo install -m 0644 "$vesamenu_mod" /root/isolinux/vesamenu.c32
+            sudo test -s /root/isolinux/isolinux.bin
+            sudo test -s /root/isolinux/vesamenu.c32
+          }
+          stage_isolinux_assets
+          sha256sum config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32 | tee boot-assets.sha256
+          # Keep the required vendor files available to each live-build phase.
+          sudo env "PATH=/usr/local/bin:$PATH" lb bootstrap
+          stage_isolinux_assets
+          sudo env "PATH=/usr/local/bin:$PATH" lb chroot
+          stage_isolinux_assets
+          # /root is intentionally not traversable by the unprivileged runner;
+          # hash the root-owned staging files with sudo, while keeping the
+          # checksum report in the workspace for artifact/debug visibility.
+          sudo sha256sum /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32 | tee root-isolinux-assets.sha256
+          sudo env "PATH=/usr/local/bin:$PATH" lb binary
+
+      - name: Verify ISO and generate checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso"
+          file "$iso"
+          sha256sum "$iso" | tee linuxkoronos-hosted-live-amd64.iso.sha256
+          cp "$iso" linuxkoronos-hosted-live-amd64.iso
+          # Verify the exact hosted runtime built and smoke-tested above is
+          # embedded in the live root filesystem. This is an ISO payload
+          # integrity check, not a bare-metal Koronos boot claim.
+          squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
+          extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
+          test -s "$squashfs"
+          unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
+          sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          cat > linuxkoronos-iso-boundary.txt <<'EOF'
+          ISO payload verification passed: /usr/local/bin/koronos-host inside
+          the Debian live filesystem is byte-identical to the host-built and
+          smoke-tested executable. The image still boots Debian Linux; this is
+          not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
+          EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
+
+      - name: Upload hosted-runtime ISO (not a native Koronos OS release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
+          path: |
+            linuxkoronos-hosted-live-amd64.iso
+            linuxkoronos-hosted-live-amd64.iso.sha256
+            linuxkoronos-hosted-runtime-in-iso.sha256
+            linuxkoronos-iso-boundary.txt
+          if-no-files-found: error
+          retention-days: 30
+\tmenu label ^Live ( failsafe)' \
+            $'\tkernel /live/vmlinuz' \
+            $'\tappend initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal' \
+            > config/includes.binary/isolinux/live.cfg
+          mkdir -p config/hooks/normal
+          cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
+          #!/bin/sh
+          set -eu
+          if [ -d binary/isolinux ]; then
+            printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' > binary/isolinux/isolinux.cfg
+            cat > binary/isolinux/live.cfg <<'CFG'
+          label live-
+          	menu label ^Live ()
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
+
+          label live--failsafe
+          	menu label ^Live ( failsafe)
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
+          CFG
+          fi
+          HOOK
+          chmod 0755 config/hooks/normal/0900-isolinux-autoboot.hook.binary
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
+          # Debian mode does not generate live-build's expected bootlogo input.
+          # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
+          # provide a valid empty newc archive so the subsequent theme rebuild
+          # can populate it from the selected theme (not an executable payload).
+          : | cpio -o -H newc > config/bootloaders/isolinux/bootlogo
+          test -s config/bootloaders/isolinux/bootlogo
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_mod" config/bootloaders/isolinux/vesamenu.c32
+          stage_isolinux_assets() {
+            sudo install -d /root/isolinux
+            sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+            sudo install -m 0644 "$vesamenu_mod" /root/isolinux/vesamenu.c32
+            sudo test -s /root/isolinux/isolinux.bin
+            sudo test -s /root/isolinux/vesamenu.c32
+          }
+          stage_isolinux_assets
+          sha256sum config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32 | tee boot-assets.sha256
+          # Keep the required vendor files available to each live-build phase.
+          sudo env "PATH=/usr/local/bin:$PATH" lb bootstrap
+          stage_isolinux_assets
+          sudo env "PATH=/usr/local/bin:$PATH" lb chroot
+          stage_isolinux_assets
+          # /root is intentionally not traversable by the unprivileged runner;
+          # hash the root-owned staging files with sudo, while keeping the
+          # checksum report in the workspace for artifact/debug visibility.
+          sudo sha256sum /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32 | tee root-isolinux-assets.sha256
+          sudo env "PATH=/usr/local/bin:$PATH" lb binary
+
+      - name: Verify ISO and generate checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso"
+          file "$iso"
+          sha256sum "$iso" | tee linuxkoronos-hosted-live-amd64.iso.sha256
+          cp "$iso" linuxkoronos-hosted-live-amd64.iso
+          # Verify the exact hosted runtime built and smoke-tested above is
+          # embedded in the live root filesystem. This is an ISO payload
+          # integrity check, not a bare-metal Koronos boot claim.
+          squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
+          extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
+          test -s "$squashfs"
+          unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
+          sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          cat > linuxkoronos-iso-boundary.txt <<'EOF'
+          ISO payload verification passed: /usr/local/bin/koronos-host inside
+          the Debian live filesystem is byte-identical to the host-built and
+          smoke-tested executable. The image still boots Debian Linux; this is
+          not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
+          EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
+
+      - name: Upload hosted-runtime ISO (not a native Koronos OS release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
+          path: |
+            linuxkoronos-hosted-live-amd64.iso
+            linuxkoronos-hosted-live-amd64.iso.sha256
+            linuxkoronos-hosted-runtime-in-iso.sha256
+            linuxkoronos-iso-boundary.txt
+          if-no-files-found: error
+          retention-days: 30
+\tkernel /live/vmlinuz' \
+            
+          mkdir -p config/hooks/normal
+          cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
+          #!/bin/sh
+          set -eu
+          if [ -d binary/isolinux ]; then
+            printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' > binary/isolinux/isolinux.cfg
+            cat > binary/isolinux/live.cfg <<'CFG'
+          label live-
+          	menu label ^Live ()
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
+
+          label live--failsafe
+          	menu label ^Live ( failsafe)
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
+          CFG
+          fi
+          HOOK
+          chmod 0755 config/hooks/normal/0900-isolinux-autoboot.hook.binary
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
+          # Debian mode does not generate live-build's expected bootlogo input.
+          # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
+          # provide a valid empty newc archive so the subsequent theme rebuild
+          # can populate it from the selected theme (not an executable payload).
+          : | cpio -o -H newc > config/bootloaders/isolinux/bootlogo
+          test -s config/bootloaders/isolinux/bootlogo
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_mod" config/bootloaders/isolinux/vesamenu.c32
+          stage_isolinux_assets() {
+            sudo install -d /root/isolinux
+            sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+            sudo install -m 0644 "$vesamenu_mod" /root/isolinux/vesamenu.c32
+            sudo test -s /root/isolinux/isolinux.bin
+            sudo test -s /root/isolinux/vesamenu.c32
+          }
+          stage_isolinux_assets
+          sha256sum config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32 | tee boot-assets.sha256
+          # Keep the required vendor files available to each live-build phase.
+          sudo env "PATH=/usr/local/bin:$PATH" lb bootstrap
+          stage_isolinux_assets
+          sudo env "PATH=/usr/local/bin:$PATH" lb chroot
+          stage_isolinux_assets
+          # /root is intentionally not traversable by the unprivileged runner;
+          # hash the root-owned staging files with sudo, while keeping the
+          # checksum report in the workspace for artifact/debug visibility.
+          sudo sha256sum /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32 | tee root-isolinux-assets.sha256
+          sudo env "PATH=/usr/local/bin:$PATH" lb binary
+
+      - name: Verify ISO and generate checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso"
+          file "$iso"
+          sha256sum "$iso" | tee linuxkoronos-hosted-live-amd64.iso.sha256
+          cp "$iso" linuxkoronos-hosted-live-amd64.iso
+          # Verify the exact hosted runtime built and smoke-tested above is
+          # embedded in the live root filesystem. This is an ISO payload
+          # integrity check, not a bare-metal Koronos boot claim.
+          squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
+          extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
+          test -s "$squashfs"
+          unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
+          sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          cat > linuxkoronos-iso-boundary.txt <<'EOF'
+          ISO payload verification passed: /usr/local/bin/koronos-host inside
+          the Debian live filesystem is byte-identical to the host-built and
+          smoke-tested executable. The image still boots Debian Linux; this is
+          not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
+          EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
+
+      - name: Upload hosted-runtime ISO (not a native Koronos OS release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
+          path: |
+            linuxkoronos-hosted-live-amd64.iso
+            linuxkoronos-hosted-live-amd64.iso.sha256
+            linuxkoronos-hosted-runtime-in-iso.sha256
+            linuxkoronos-iso-boundary.txt
+          if-no-files-found: error
+          retention-days: 30
+\tmenu label ^Live ( failsafe)' \
+            $'\tkernel /live/vmlinuz' \
+            $'\tappend initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal' \
+            > config/includes.binary/isolinux/live.cfg
+          mkdir -p config/hooks/normal
+          cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
+          #!/bin/sh
+          set -eu
+          if [ -d binary/isolinux ]; then
+            printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' > binary/isolinux/isolinux.cfg
+            cat > binary/isolinux/live.cfg <<'CFG'
+          label live-
+          	menu label ^Live ()
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
+
+          label live--failsafe
+          	menu label ^Live ( failsafe)
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
+          CFG
+          fi
+          HOOK
+          chmod 0755 config/hooks/normal/0900-isolinux-autoboot.hook.binary
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
+          # Debian mode does not generate live-build's expected bootlogo input.
+          # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
+          # provide a valid empty newc archive so the subsequent theme rebuild
+          # can populate it from the selected theme (not an executable payload).
+          : | cpio -o -H newc > config/bootloaders/isolinux/bootlogo
+          test -s config/bootloaders/isolinux/bootlogo
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_mod" config/bootloaders/isolinux/vesamenu.c32
+          stage_isolinux_assets() {
+            sudo install -d /root/isolinux
+            sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+            sudo install -m 0644 "$vesamenu_mod" /root/isolinux/vesamenu.c32
+            sudo test -s /root/isolinux/isolinux.bin
+            sudo test -s /root/isolinux/vesamenu.c32
+          }
+          stage_isolinux_assets
+          sha256sum config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32 | tee boot-assets.sha256
+          # Keep the required vendor files available to each live-build phase.
+          sudo env "PATH=/usr/local/bin:$PATH" lb bootstrap
+          stage_isolinux_assets
+          sudo env "PATH=/usr/local/bin:$PATH" lb chroot
+          stage_isolinux_assets
+          # /root is intentionally not traversable by the unprivileged runner;
+          # hash the root-owned staging files with sudo, while keeping the
+          # checksum report in the workspace for artifact/debug visibility.
+          sudo sha256sum /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32 | tee root-isolinux-assets.sha256
+          sudo env "PATH=/usr/local/bin:$PATH" lb binary
+
+      - name: Verify ISO and generate checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso"
+          file "$iso"
+          sha256sum "$iso" | tee linuxkoronos-hosted-live-amd64.iso.sha256
+          cp "$iso" linuxkoronos-hosted-live-amd64.iso
+          # Verify the exact hosted runtime built and smoke-tested above is
+          # embedded in the live root filesystem. This is an ISO payload
+          # integrity check, not a bare-metal Koronos boot claim.
+          squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
+          extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
+          test -s "$squashfs"
+          unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
+          sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          cat > linuxkoronos-iso-boundary.txt <<'EOF'
+          ISO payload verification passed: /usr/local/bin/koronos-host inside
+          the Debian live filesystem is byte-identical to the host-built and
+          smoke-tested executable. The image still boots Debian Linux; this is
+          not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
+          EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
+
+      - name: Upload hosted-runtime ISO (not a native Koronos OS release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
+          path: |
+            linuxkoronos-hosted-live-amd64.iso
+            linuxkoronos-hosted-live-amd64.iso.sha256
+            linuxkoronos-hosted-runtime-in-iso.sha256
+            linuxkoronos-iso-boundary.txt
+          if-no-files-found: error
+          retention-days: 30
+\tappend initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8' \
             '' \
             'label live--failsafe' \
-                        $'\tkernel /live/vmlinuz' \
+            
+          mkdir -p config/hooks/normal
+          cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
+          #!/bin/sh
+          set -eu
+          if [ -d binary/isolinux ]; then
+            printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' > binary/isolinux/isolinux.cfg
+            cat > binary/isolinux/live.cfg <<'CFG'
+          label live-
+          	menu label ^Live ()
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
+
+          label live--failsafe
+          	menu label ^Live ( failsafe)
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
+          CFG
+          fi
+          HOOK
+          chmod 0755 config/hooks/normal/0900-isolinux-autoboot.hook.binary
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
+          # Debian mode does not generate live-build's expected bootlogo input.
+          # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
+          # provide a valid empty newc archive so the subsequent theme rebuild
+          # can populate it from the selected theme (not an executable payload).
+          : | cpio -o -H newc > config/bootloaders/isolinux/bootlogo
+          test -s config/bootloaders/isolinux/bootlogo
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_mod" config/bootloaders/isolinux/vesamenu.c32
+          stage_isolinux_assets() {
+            sudo install -d /root/isolinux
+            sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+            sudo install -m 0644 "$vesamenu_mod" /root/isolinux/vesamenu.c32
+            sudo test -s /root/isolinux/isolinux.bin
+            sudo test -s /root/isolinux/vesamenu.c32
+          }
+          stage_isolinux_assets
+          sha256sum config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32 | tee boot-assets.sha256
+          # Keep the required vendor files available to each live-build phase.
+          sudo env "PATH=/usr/local/bin:$PATH" lb bootstrap
+          stage_isolinux_assets
+          sudo env "PATH=/usr/local/bin:$PATH" lb chroot
+          stage_isolinux_assets
+          # /root is intentionally not traversable by the unprivileged runner;
+          # hash the root-owned staging files with sudo, while keeping the
+          # checksum report in the workspace for artifact/debug visibility.
+          sudo sha256sum /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32 | tee root-isolinux-assets.sha256
+          sudo env "PATH=/usr/local/bin:$PATH" lb binary
+
+      - name: Verify ISO and generate checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso"
+          file "$iso"
+          sha256sum "$iso" | tee linuxkoronos-hosted-live-amd64.iso.sha256
+          cp "$iso" linuxkoronos-hosted-live-amd64.iso
+          # Verify the exact hosted runtime built and smoke-tested above is
+          # embedded in the live root filesystem. This is an ISO payload
+          # integrity check, not a bare-metal Koronos boot claim.
+          squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
+          extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
+          test -s "$squashfs"
+          unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
+          sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          cat > linuxkoronos-iso-boundary.txt <<'EOF'
+          ISO payload verification passed: /usr/local/bin/koronos-host inside
+          the Debian live filesystem is byte-identical to the host-built and
+          smoke-tested executable. The image still boots Debian Linux; this is
+          not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
+          EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
+
+      - name: Upload hosted-runtime ISO (not a native Koronos OS release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
+          path: |
+            linuxkoronos-hosted-live-amd64.iso
+            linuxkoronos-hosted-live-amd64.iso.sha256
+            linuxkoronos-hosted-runtime-in-iso.sha256
+            linuxkoronos-iso-boundary.txt
+          if-no-files-found: error
+          retention-days: 30
+\tmenu label ^Live ( failsafe)' \
+            $'\tkernel /live/vmlinuz' \
             $'\tappend initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal' \
+            > config/includes.binary/isolinux/live.cfg
+          mkdir -p config/hooks/normal
+          cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
+          #!/bin/sh
+          set -eu
+          if [ -d binary/isolinux ]; then
+            printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' > binary/isolinux/isolinux.cfg
+            cat > binary/isolinux/live.cfg <<'CFG'
+          label live-
+          	menu label ^Live ()
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
+
+          label live--failsafe
+          	menu label ^Live ( failsafe)
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
+          CFG
+          fi
+          HOOK
+          chmod 0755 config/hooks/normal/0900-isolinux-autoboot.hook.binary
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
+          # Debian mode does not generate live-build's expected bootlogo input.
+          # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
+          # provide a valid empty newc archive so the subsequent theme rebuild
+          # can populate it from the selected theme (not an executable payload).
+          : | cpio -o -H newc > config/bootloaders/isolinux/bootlogo
+          test -s config/bootloaders/isolinux/bootlogo
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_mod" config/bootloaders/isolinux/vesamenu.c32
+          stage_isolinux_assets() {
+            sudo install -d /root/isolinux
+            sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+            sudo install -m 0644 "$vesamenu_mod" /root/isolinux/vesamenu.c32
+            sudo test -s /root/isolinux/isolinux.bin
+            sudo test -s /root/isolinux/vesamenu.c32
+          }
+          stage_isolinux_assets
+          sha256sum config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32 | tee boot-assets.sha256
+          # Keep the required vendor files available to each live-build phase.
+          sudo env "PATH=/usr/local/bin:$PATH" lb bootstrap
+          stage_isolinux_assets
+          sudo env "PATH=/usr/local/bin:$PATH" lb chroot
+          stage_isolinux_assets
+          # /root is intentionally not traversable by the unprivileged runner;
+          # hash the root-owned staging files with sudo, while keeping the
+          # checksum report in the workspace for artifact/debug visibility.
+          sudo sha256sum /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32 | tee root-isolinux-assets.sha256
+          sudo env "PATH=/usr/local/bin:$PATH" lb binary
+
+      - name: Verify ISO and generate checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso"
+          file "$iso"
+          sha256sum "$iso" | tee linuxkoronos-hosted-live-amd64.iso.sha256
+          cp "$iso" linuxkoronos-hosted-live-amd64.iso
+          # Verify the exact hosted runtime built and smoke-tested above is
+          # embedded in the live root filesystem. This is an ISO payload
+          # integrity check, not a bare-metal Koronos boot claim.
+          squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
+          extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
+          test -s "$squashfs"
+          unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
+          sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          cat > linuxkoronos-iso-boundary.txt <<'EOF'
+          ISO payload verification passed: /usr/local/bin/koronos-host inside
+          the Debian live filesystem is byte-identical to the host-built and
+          smoke-tested executable. The image still boots Debian Linux; this is
+          not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
+          EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
+
+      - name: Upload hosted-runtime ISO (not a native Koronos OS release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
+          path: |
+            linuxkoronos-hosted-live-amd64.iso
+            linuxkoronos-hosted-live-amd64.iso.sha256
+            linuxkoronos-hosted-runtime-in-iso.sha256
+            linuxkoronos-iso-boundary.txt
+          if-no-files-found: error
+          retention-days: 30
+\tmenu label ^Live (failsafe)' \
+            
+          mkdir -p config/hooks/normal
+          cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
+          #!/bin/sh
+          set -eu
+          if [ -d binary/isolinux ]; then
+            printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' > binary/isolinux/isolinux.cfg
+            cat > binary/isolinux/live.cfg <<'CFG'
+          label live-
+          	menu label ^Live ()
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
+
+          label live--failsafe
+          	menu label ^Live ( failsafe)
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
+          CFG
+          fi
+          HOOK
+          chmod 0755 config/hooks/normal/0900-isolinux-autoboot.hook.binary
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
+          # Debian mode does not generate live-build's expected bootlogo input.
+          # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
+          # provide a valid empty newc archive so the subsequent theme rebuild
+          # can populate it from the selected theme (not an executable payload).
+          : | cpio -o -H newc > config/bootloaders/isolinux/bootlogo
+          test -s config/bootloaders/isolinux/bootlogo
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_mod" config/bootloaders/isolinux/vesamenu.c32
+          stage_isolinux_assets() {
+            sudo install -d /root/isolinux
+            sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+            sudo install -m 0644 "$vesamenu_mod" /root/isolinux/vesamenu.c32
+            sudo test -s /root/isolinux/isolinux.bin
+            sudo test -s /root/isolinux/vesamenu.c32
+          }
+          stage_isolinux_assets
+          sha256sum config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32 | tee boot-assets.sha256
+          # Keep the required vendor files available to each live-build phase.
+          sudo env "PATH=/usr/local/bin:$PATH" lb bootstrap
+          stage_isolinux_assets
+          sudo env "PATH=/usr/local/bin:$PATH" lb chroot
+          stage_isolinux_assets
+          # /root is intentionally not traversable by the unprivileged runner;
+          # hash the root-owned staging files with sudo, while keeping the
+          # checksum report in the workspace for artifact/debug visibility.
+          sudo sha256sum /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32 | tee root-isolinux-assets.sha256
+          sudo env "PATH=/usr/local/bin:$PATH" lb binary
+
+      - name: Verify ISO and generate checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso"
+          file "$iso"
+          sha256sum "$iso" | tee linuxkoronos-hosted-live-amd64.iso.sha256
+          cp "$iso" linuxkoronos-hosted-live-amd64.iso
+          # Verify the exact hosted runtime built and smoke-tested above is
+          # embedded in the live root filesystem. This is an ISO payload
+          # integrity check, not a bare-metal Koronos boot claim.
+          squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
+          extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
+          test -s "$squashfs"
+          unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
+          sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          cat > linuxkoronos-iso-boundary.txt <<'EOF'
+          ISO payload verification passed: /usr/local/bin/koronos-host inside
+          the Debian live filesystem is byte-identical to the host-built and
+          smoke-tested executable. The image still boots Debian Linux; this is
+          not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
+          EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
+
+      - name: Upload hosted-runtime ISO (not a native Koronos OS release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
+          path: |
+            linuxkoronos-hosted-live-amd64.iso
+            linuxkoronos-hosted-live-amd64.iso.sha256
+            linuxkoronos-hosted-runtime-in-iso.sha256
+            linuxkoronos-iso-boundary.txt
+          if-no-files-found: error
+          retention-days: 30
+\tmenu label ^Live ( failsafe)' \
+            $'\tkernel /live/vmlinuz' \
+            $'\tappend initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal' \
+            > config/includes.binary/isolinux/live.cfg
+          mkdir -p config/hooks/normal
+          cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
+          #!/bin/sh
+          set -eu
+          if [ -d binary/isolinux ]; then
+            printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' > binary/isolinux/isolinux.cfg
+            cat > binary/isolinux/live.cfg <<'CFG'
+          label live-
+          	menu label ^Live ()
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
+
+          label live--failsafe
+          	menu label ^Live ( failsafe)
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
+          CFG
+          fi
+          HOOK
+          chmod 0755 config/hooks/normal/0900-isolinux-autoboot.hook.binary
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
+          # Debian mode does not generate live-build's expected bootlogo input.
+          # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
+          # provide a valid empty newc archive so the subsequent theme rebuild
+          # can populate it from the selected theme (not an executable payload).
+          : | cpio -o -H newc > config/bootloaders/isolinux/bootlogo
+          test -s config/bootloaders/isolinux/bootlogo
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_mod" config/bootloaders/isolinux/vesamenu.c32
+          stage_isolinux_assets() {
+            sudo install -d /root/isolinux
+            sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+            sudo install -m 0644 "$vesamenu_mod" /root/isolinux/vesamenu.c32
+            sudo test -s /root/isolinux/isolinux.bin
+            sudo test -s /root/isolinux/vesamenu.c32
+          }
+          stage_isolinux_assets
+          sha256sum config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32 | tee boot-assets.sha256
+          # Keep the required vendor files available to each live-build phase.
+          sudo env "PATH=/usr/local/bin:$PATH" lb bootstrap
+          stage_isolinux_assets
+          sudo env "PATH=/usr/local/bin:$PATH" lb chroot
+          stage_isolinux_assets
+          # /root is intentionally not traversable by the unprivileged runner;
+          # hash the root-owned staging files with sudo, while keeping the
+          # checksum report in the workspace for artifact/debug visibility.
+          sudo sha256sum /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32 | tee root-isolinux-assets.sha256
+          sudo env "PATH=/usr/local/bin:$PATH" lb binary
+
+      - name: Verify ISO and generate checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso"
+          file "$iso"
+          sha256sum "$iso" | tee linuxkoronos-hosted-live-amd64.iso.sha256
+          cp "$iso" linuxkoronos-hosted-live-amd64.iso
+          # Verify the exact hosted runtime built and smoke-tested above is
+          # embedded in the live root filesystem. This is an ISO payload
+          # integrity check, not a bare-metal Koronos boot claim.
+          squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
+          extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
+          test -s "$squashfs"
+          unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
+          sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          cat > linuxkoronos-iso-boundary.txt <<'EOF'
+          ISO payload verification passed: /usr/local/bin/koronos-host inside
+          the Debian live filesystem is byte-identical to the host-built and
+          smoke-tested executable. The image still boots Debian Linux; this is
+          not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
+          EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
+
+      - name: Upload hosted-runtime ISO (not a native Koronos OS release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
+          path: |
+            linuxkoronos-hosted-live-amd64.iso
+            linuxkoronos-hosted-live-amd64.iso.sha256
+            linuxkoronos-hosted-runtime-in-iso.sha256
+            linuxkoronos-iso-boundary.txt
+          if-no-files-found: error
+          retention-days: 30
+\tkernel /live/vmlinuz' \
+            
+          mkdir -p config/hooks/normal
+          cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
+          #!/bin/sh
+          set -eu
+          if [ -d binary/isolinux ]; then
+            printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' > binary/isolinux/isolinux.cfg
+            cat > binary/isolinux/live.cfg <<'CFG'
+          label live-
+          	menu label ^Live ()
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
+
+          label live--failsafe
+          	menu label ^Live ( failsafe)
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
+          CFG
+          fi
+          HOOK
+          chmod 0755 config/hooks/normal/0900-isolinux-autoboot.hook.binary
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
+          # Debian mode does not generate live-build's expected bootlogo input.
+          # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
+          # provide a valid empty newc archive so the subsequent theme rebuild
+          # can populate it from the selected theme (not an executable payload).
+          : | cpio -o -H newc > config/bootloaders/isolinux/bootlogo
+          test -s config/bootloaders/isolinux/bootlogo
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_mod" config/bootloaders/isolinux/vesamenu.c32
+          stage_isolinux_assets() {
+            sudo install -d /root/isolinux
+            sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+            sudo install -m 0644 "$vesamenu_mod" /root/isolinux/vesamenu.c32
+            sudo test -s /root/isolinux/isolinux.bin
+            sudo test -s /root/isolinux/vesamenu.c32
+          }
+          stage_isolinux_assets
+          sha256sum config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32 | tee boot-assets.sha256
+          # Keep the required vendor files available to each live-build phase.
+          sudo env "PATH=/usr/local/bin:$PATH" lb bootstrap
+          stage_isolinux_assets
+          sudo env "PATH=/usr/local/bin:$PATH" lb chroot
+          stage_isolinux_assets
+          # /root is intentionally not traversable by the unprivileged runner;
+          # hash the root-owned staging files with sudo, while keeping the
+          # checksum report in the workspace for artifact/debug visibility.
+          sudo sha256sum /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32 | tee root-isolinux-assets.sha256
+          sudo env "PATH=/usr/local/bin:$PATH" lb binary
+
+      - name: Verify ISO and generate checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso"
+          file "$iso"
+          sha256sum "$iso" | tee linuxkoronos-hosted-live-amd64.iso.sha256
+          cp "$iso" linuxkoronos-hosted-live-amd64.iso
+          # Verify the exact hosted runtime built and smoke-tested above is
+          # embedded in the live root filesystem. This is an ISO payload
+          # integrity check, not a bare-metal Koronos boot claim.
+          squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
+          extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
+          test -s "$squashfs"
+          unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
+          sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          cat > linuxkoronos-iso-boundary.txt <<'EOF'
+          ISO payload verification passed: /usr/local/bin/koronos-host inside
+          the Debian live filesystem is byte-identical to the host-built and
+          smoke-tested executable. The image still boots Debian Linux; this is
+          not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
+          EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
+
+      - name: Upload hosted-runtime ISO (not a native Koronos OS release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
+          path: |
+            linuxkoronos-hosted-live-amd64.iso
+            linuxkoronos-hosted-live-amd64.iso.sha256
+            linuxkoronos-hosted-runtime-in-iso.sha256
+            linuxkoronos-iso-boundary.txt
+          if-no-files-found: error
+          retention-days: 30
+\tmenu label ^Live ( failsafe)' \
+            $'\tkernel /live/vmlinuz' \
+            $'\tappend initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal' \
+            > config/includes.binary/isolinux/live.cfg
+          mkdir -p config/hooks/normal
+          cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
+          #!/bin/sh
+          set -eu
+          if [ -d binary/isolinux ]; then
+            printf '%s\n' 'include menu.cfg' 'default vesamenu.c32' 'prompt 0' 'timeout 50' > binary/isolinux/isolinux.cfg
+            cat > binary/isolinux/live.cfg <<'CFG'
+          label live-
+          	menu label ^Live ()
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
+
+          label live--failsafe
+          	menu label ^Live ( failsafe)
+          	menu default
+          	kernel /live/vmlinuz
+          	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
+          CFG
+          fi
+          HOOK
+          chmod 0755 config/hooks/normal/0900-isolinux-autoboot.hook.binary
+          grep -Fq 'timeout 50' config/includes.binary/isolinux/isolinux.cfg
+          grep -Fq 'console=ttyS0,115200n8' config/includes.binary/isolinux/live.cfg
+          # Debian mode does not generate live-build's expected bootlogo input.
+          # lb_binary_syslinux unconditionally extracts it as a CPIO archive;
+          # provide a valid empty newc archive so the subsequent theme rebuild
+          # can populate it from the selected theme (not an executable payload).
+          : | cpio -o -H newc > config/bootloaders/isolinux/bootlogo
+          test -s config/bootloaders/isolinux/bootlogo
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_mod" config/bootloaders/isolinux/vesamenu.c32
+          stage_isolinux_assets() {
+            sudo install -d /root/isolinux
+            sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+            sudo install -m 0644 "$vesamenu_mod" /root/isolinux/vesamenu.c32
+            sudo test -s /root/isolinux/isolinux.bin
+            sudo test -s /root/isolinux/vesamenu.c32
+          }
+          stage_isolinux_assets
+          sha256sum config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32 | tee boot-assets.sha256
+          # Keep the required vendor files available to each live-build phase.
+          sudo env "PATH=/usr/local/bin:$PATH" lb bootstrap
+          stage_isolinux_assets
+          sudo env "PATH=/usr/local/bin:$PATH" lb chroot
+          stage_isolinux_assets
+          # /root is intentionally not traversable by the unprivileged runner;
+          # hash the root-owned staging files with sudo, while keeping the
+          # checksum report in the workspace for artifact/debug visibility.
+          sudo sha256sum /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32 | tee root-isolinux-assets.sha256
+          sudo env "PATH=/usr/local/bin:$PATH" lb binary
+
+      - name: Verify ISO and generate checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso"
+          file "$iso"
+          sha256sum "$iso" | tee linuxkoronos-hosted-live-amd64.iso.sha256
+          cp "$iso" linuxkoronos-hosted-live-amd64.iso
+          # Verify the exact hosted runtime built and smoke-tested above is
+          # embedded in the live root filesystem. This is an ISO payload
+          # integrity check, not a bare-metal Koronos boot claim.
+          squashfs="$RUNNER_TEMP/linuxkoronos-filesystem.squashfs"
+          extracted="$RUNNER_TEMP/koronos-host.from-iso"
+          dither_extracted="$RUNNER_TEMP/chm-dither.from-iso"
+          mesh_extracted="$RUNNER_TEMP/chm-node-mesh.from-iso"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$squashfs"
+          test -s "$squashfs"
+          unsquashfs -cat "$squashfs" usr/local/bin/koronos-host > "$extracted"
+          cmp --silent build/koronos-host "$extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-dither > "$dither_extracted"
+          cmp --silent build/chm-dither "$dither_extracted"
+          unsquashfs -cat "$squashfs" usr/local/bin/chm-node-mesh > "$mesh_extracted"
+          cmp --silent tools/chimera-node-mesh.py "$mesh_extracted"
+          sha256sum build/koronos-host "$extracted" build/chm-dither "$dither_extracted" tools/chimera-node-mesh.py "$mesh_extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          # Verify the live filesystem contains the selected Linux kernel and
+          # representative wired/wireless firmware packages, not just the
+          # userspace host executable.
+          package_status="$RUNNER_TEMP/linuxkoronos-package-status"
+          unsquashfs -cat "$squashfs" var/lib/dpkg/status > "$package_status"
+          python3 - "$package_status" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          required = {
+              "linux-image-amd64",
+              "firmware-linux",
+              "firmware-realtek",
+              "firmware-iwlwifi",
+              "firmware-atheros",
+              "firmware-brcm80211",
+              "firmware-bnx2",
+              "firmware-bnx2x",
+              "firmware-qlogic",
+              "wpasupplicant",
+              "iw",
+              "rfkill",
+              "wireless-regdb",
+              "ethtool",
+              # Generic display fallback + common firmware/userspace (Linux-hosted; not native Koronos GPU support)
+              "xserver-xorg-video-vesa",
+              "xserver-xorg-video-fbdev",
+              "xserver-xorg-video-all",
+              "xserver-xorg-video-amdgpu",
+              "xserver-xorg-video-intel",
+              "xserver-xorg-video-nouveau",
+              "firmware-amd-graphics",
+          }
+          installed = set()
+          for paragraph in text.split("\n\n"):
+              lines = paragraph.splitlines()
+              package = next((line.split(": ", 1)[1] for line in lines if line.startswith("Package: ")), None)
+              status = next((line.split(": ", 1)[1] for line in lines if line.startswith("Status: ")), "")
+              if package and status == "install ok installed":
+                  installed.add(package)
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Required Linux NIC packages missing from ISO: " + ", ".join(missing))
+          print("ISO package verification passed: kernel, Ethernet/Wi-Fi firmware, NetworkManager, WPA supplicant and ethtool are installed.")
+          PY
+          module_listing="$RUNNER_TEMP/linuxkoronos-module-list"
+          unsquashfs -ll "$squashfs" usr/lib/modules > "$module_listing"
+          grep -q 'modules.dep' "$module_listing"
+          firmware_listing="$RUNNER_TEMP/linuxkoronos-firmware-list"
+          unsquashfs -ll "$squashfs" usr/lib/firmware > "$firmware_listing"
+          grep -q 'rtl_nic' "$firmware_listing"
+          grep -q 'iwlwifi' "$firmware_listing"
+          grep -q 'ath10k' "$firmware_listing"
+          sha256sum build/koronos-host "$extracted" | tee linuxkoronos-hosted-runtime-in-iso.sha256
+          cat > linuxkoronos-iso-boundary.txt <<'EOF'
+          ISO payload verification passed: /usr/local/bin/koronos-host inside
+          the Debian live filesystem is byte-identical to the host-built and
+          smoke-tested executable. The image still boots Debian Linux; this is
+          not a freestanding Koronos kernel ISO or native Koronos acceptance.
+          chm-dither and chm-node-mesh are userspace utilities, not native display
+          drivers or a native Koronos networking stack.
+          EOF
+
+      - name: Boot-test the ISO under BIOS and UEFI QEMU
+        run: |
+          set -euo pipefail
+          bash tests/boot/verify-hosted-live-iso.sh linuxkoronos-hosted-live-amd64.iso
+
+      - name: Upload hosted-runtime ISO (not a native Koronos OS release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linuxkoronos-hosted-live-amd64-${{ github.sha }}
+          path: |
+            linuxkoronos-hosted-live-amd64.iso
+            linuxkoronos-hosted-live-amd64.iso.sha256
+            linuxkoronos-hosted-runtime-in-iso.sha256
+            linuxkoronos-iso-boundary.txt
+          if-no-files-found: error
+          retention-days: 30
+\tappend initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal' \
             > config/includes.binary/isolinux/live.cfg
           mkdir -p config/hooks/normal
           cat > config/hooks/normal/0900-isolinux-autoboot.hook.binary <<'HOOK'
