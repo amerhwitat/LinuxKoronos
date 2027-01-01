@@ -402,8 +402,7 @@ jobs:
           	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8
 
           label live--failsafe
-          	menu label ^Live ( failsafe)
-          	menu default
+          	menu label ^Live (failsafe)
           	kernel /live/vmlinuz
           	append initrd=/live/initrd.img boot=live config boot=live components console=tty0 console=ttyS0,115200n8 memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal
           CFG
